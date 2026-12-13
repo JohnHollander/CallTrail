@@ -1,6 +1,12 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!--
+      Roslyn used by the hosts that run outside Visual Studio (dev CLI and tests). They load
+      projects with the installed .NET SDK, which needs a recent Roslyn. Core is compiled against
+      the pinned version below and runs fine on this newer one.
+    -->
+    <RoslynHostVersion>5.12.0</RoslynHostVersion>
   </PropertyGroup>
   <ItemGroup>
     <!--
@@ -8,7 +14,16 @@
       Never raise these above the versions shipped with the lowest supported Visual Studio (17.0),
       or the extension fails to load there.
     -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.0.1" />
     <PackageVersion Include="System.Collections.Immutable" Version="5.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Dev CLI and test hosts only (never part of the extension). -->
+    <PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
+    <!-- Referenced only to exclude their runtime assets: MSBuildLocator loads MSBuild from the installed SDK. -->
+    <PackageVersion Include="Microsoft.Build.Framework" Version="18.7.1" />
+    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.7.1" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="$(RoslynHostVersion)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Test-only packages. -->

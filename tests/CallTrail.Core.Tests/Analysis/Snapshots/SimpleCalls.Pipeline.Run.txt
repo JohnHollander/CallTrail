@@ -1,0 +1,6 @@
+Pipeline.Run(int[])
+├── Enumerable.Select<int, int>(IEnumerable<int>, Func<int, int>) [external]
+├── Pipeline.Double(int)
+├── Enumerable.Sum(IEnumerable<int>) [external]
+└── Pipeline.Helper()
+    └── Pipeline.Double(int)
