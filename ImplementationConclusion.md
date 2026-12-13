@@ -7,7 +7,7 @@ This summarizes what has been built so far against [ImplementationPlan.md](Imple
 | 0 | Repo scaffolding | Done, merged to `main` |
 | 1 | Core model + Text/Mermaid renderers (Milestone 1a) | Done, merged to `main` |
 | 2 | Core analysis for direct calls + dev CLI (Milestone 1b) | Done: 43/43 tests pass. Merged to `main` (`411f32f`) |
-| 3 | Visual Studio extension MVP (Milestone 2) | Code done, `.vsix` builds, 60/60 tests pass. **Manual test in Visual Studio not done yet.** Committed on `feature/vsix-mvp` (`77bf375`), not merged |
+| 3 | Visual Studio extension MVP (Milestone 2) | Done: 60/60 tests pass, manual test in Visual Studio 2026 passed. Merged to `main` from `feature/vsix-mvp` |
 
 > **Sources for Steps 0 and 1:** the session that built them is not available any more. Their sections
 > are based on the git history (commit `c480af7` "Add Core model and text/Mermaid renderers (steps 0-1)",
@@ -290,15 +290,16 @@ See [ImplementationCorrections.md](ImplementationCorrections.md) for mistakes ma
 
 ### What is left
 
-- **Manual test in the experimental instance (not done).** Nothing in Step 3 has run inside Visual Studio yet:
-  1. Open `CallTrail.slnx` in **Visual Studio 18**, set `CallTrail.Vsix` as the startup project and press F5.
-     If the experimental instance does not start, install the "Visual Studio extension development" workload.
+- **Manual test in the experimental instance: passed.** You ran it in Visual Studio 2026 (version 18) against
+  `tests/Fixtures/Fixtures.sln` and reported that it works well. Details of the UI may be changed later.
+  The test steps were:
+  1. Open `CallTrail.slnx` in Visual Studio 2026, set `CallTrail.Vsix` as the startup project and press F5.
   2. In the experimental instance, open `tests/Fixtures/Fixtures.sln`.
-  3. Right-click inside `OrderController.Get` → **Show Call Tree**. The tree should match the Step 2 snapshot above.
-  4. Double-click a few rows and check that the editor goes to the right line.
+  3. Right-click inside `OrderController.Get` → **Show Call Tree** and compare with the Step 2 snapshot above.
+  4. Double-click rows (and press Enter) and check that the editor goes to the right line.
   5. Edit `Get` without saving, run the command again and check that the tree changes.
   6. Right-click on a field and check that a message is shown, not an error.
-- Fix whatever the manual test finds, then merge `feature/vsix-mvp` into `main`.
+- Nothing else is left for Step 3.
 
 ### Known limits
 
