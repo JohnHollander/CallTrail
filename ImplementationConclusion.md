@@ -6,7 +6,7 @@ This summarizes what has been built so far against [ImplementationPlan.md](Imple
 |---|---|---|
 | 0 | Repo scaffolding | Done, merged to `main` |
 | 1 | Core model + Text/Mermaid renderers (Milestone 1a) | Done, merged to `main` |
-| 2 | Core analysis for direct calls + dev CLI (Milestone 1b) | Done: 43/43 tests pass. Committed on branch `feature/core-analysis-direct-calls`, not merged yet |
+| 2 | Core analysis for direct calls + dev CLI (Milestone 1b) | Done: 43/43 tests pass. Merged to `main` (`411f32f`) |
 
 > **Sources for Steps 0 and 1:** the session that built them is not available any more. Their sections
 > are based on the git history (commit `c480af7` "Add Core model and text/Mermaid renderers (steps 0-1)",
@@ -194,7 +194,6 @@ dotnet run --project src/CallTrail.Cli -- tree --solution <sln|slnx|csproj> --me
 
 ### What is left
 
-- Merge `feature/core-analysis-direct-calls` into `main`.
 - **Not tested:** an explicit `: base(...)` / `: this(...)` call is shown, but the fixture has no case for it yet.
   It should be added when inheritance is added to the fixtures in Step 4.
 
