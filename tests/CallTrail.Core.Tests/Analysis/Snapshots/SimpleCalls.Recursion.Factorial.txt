@@ -1,0 +1,2 @@
+Recursion.Factorial(int)
+└── Recursion.Factorial(int) (recursive)

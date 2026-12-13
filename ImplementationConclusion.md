@@ -1,0 +1,215 @@
+# CallTrail – Implementation Conclusion (Steps 0–2)
+
+This summarizes what has been built so far against [ImplementationPlan.md](ImplementationPlan.md).
+
+| Step | Content | Status |
+|---|---|---|
+| 0 | Repo scaffolding | Done, merged to `main` |
+| 1 | Core model + Text/Mermaid renderers (Milestone 1a) | Done, merged to `main` |
+| 2 | Core analysis for direct calls + dev CLI (Milestone 1b) | Done: 43/43 tests pass. Committed on branch `feature/core-analysis-direct-calls`, not merged yet |
+
+> **Sources for Steps 0 and 1:** the session that built them is not available any more. Their sections
+> are based on the git history (commit `c480af7` "Add Core model and text/Mermaid renderers (steps 0-1)",
+> merged in `0109f8f`), the files in the repo and the plan. The test results from that session were not
+> available, so they are not reported here.
+
+---
+
+## Step 0: Repo scaffolding
+
+Added in commit `c480af7`, together with Step 1:
+
+- `CallTrail.slnx` with `CallTrail.Core` and `CallTrail.Core.Tests`.
+- `Directory.Build.props`: `Nullable=enable`, `TreatWarningsAsErrors=true`, `LangVersion=latest`, `Deterministic=true`.
+- `Directory.Packages.props`: central package versions. `System.Collections.Immutable` is pinned to **5.0.0**,
+  the version shipped with Visual Studio 17.0, the lowest version the extension will support.
+- `global.json`: .NET SDK **10.0.405** (`rollForward: latestFeature`).
+- `nuget.config`: only nuget.org, whatever feeds are set up on the developer's machine.
+- `.editorconfig`: file-scoped namespaces, braces required, `_camelCase` private fields, CRLF line endings.
+- `.gitignore`: the standard .NET template, plus `*.received.*` snapshot output and personal Claude settings.
+  It was added in a separate commit, `d018f47`.
+
+## Step 1: Core model + renderers (Milestone 1a)
+
+**Model** (`src/CallTrail.Core/Model/`, netstandard2.0, immutable records with XML docs):
+
+- `CallTree(CallNode Root, EndpointInfo? Endpoint)`
+- `CallNode(NodeId Id, string ContainingType, string DisplayName, SourceLocation? Location, NodeFlags Flags, ImmutableArray<CallEdge> Children)`.
+  It also has a `FullName` property: the type and method together.
+- `CallEdge(CallKind Kind, string CalledMember, SourceLocation CallSite, ImmutableArray<CallNode> Targets)`.
+  `CalledMember` is the member named at the call site. `Targets` are the methods that may run, and is empty when
+  none are known. A default `ImmutableArray` is normalized to empty.
+- `CallKind`: `Direct, Interface, Virtual, Delegate`
+- `NodeFlags`: `Recursive, DepthLimitReached, External`
+- `SourceLocation(FilePath, Line, Column)`, 1-based, with no Roslyn types. Also `NodeId` and `EndpointInfo(HttpMethod, RouteTemplate)`.
+- `Polyfills/IsExternalInit.cs` so records compile on netstandard2.0.
+
+**Renderers** (`src/CallTrail.Core/Rendering/`): both implement `ICallTreeRenderer.Render(CallTree) → string`
+and always use `\n` line endings.
+
+- `TextRenderer`: an indented tree (`├──`, `└──`) with markers such as `[interface]`, `[external]`, `(recursive)`
+  and `(depth limit reached)`.
+- `MermaidRenderer`: `flowchart TD` output.
+- `RenderText`: shared wording, so both renderers describe the same facts the same way.
+
+**Tests** (`tests/CallTrail.Core.Tests`, net10.0, xUnit):
+
+- `SnapshotAssert`: a handwritten snapshot helper (open decision 2). On a mismatch it writes
+  `<name>.received.<ext>` and fails; it never accepts output automatically.
+- `SampleTrees` / `TreeBuilder`: hand-built trees.
+- 18 test cases: `ModelTests` (4), `TextRendererTests` (7) and `MermaidRendererTests` (7), with 10 snapshot files.
+
+---
+
+## Step 2: Core analysis, direct calls + dev CLI (Milestone 1b)
+
+### Decisions made with the user
+
+- **Roslyn version (open decision 1):** Core is pinned to `Microsoft.CodeAnalysis.CSharp.Workspaces` **4.0.1**, the
+  Roslyn in VS 17.0. The CLI and tests use **5.12.0** through `VersionOverride="$(RoslynHostVersion)"`, so they can
+  load projects with the .NET 10 SDK. Core compiled against 4.0.1 runs on the newer Roslyn.
+- **New packages (approved):** `Microsoft.CodeAnalysis.CSharp.Workspaces` 4.0.1 (Core);
+  `Microsoft.Build.Locator` 1.11.2 and `Microsoft.CodeAnalysis.Workspaces.MSBuild` 5.12.0 (CLI and tests);
+  `Microsoft.Build.Framework` and `Microsoft.NET.StringTools` 18.7.1 with `ExcludeAssets="runtime" PrivateAssets="all"`.
+  These two are already pulled in by Workspaces.MSBuild. MSBuildLocator requires the explicit references so that
+  MSBuild is loaded from the installed SDK and not copied to the output.
+
+### What was implemented
+
+**Core analysis** (`src/CallTrail.Core/Analysis/`):
+
+| File | Purpose |
+|---|---|
+| `CallTreeOptions` | `MaxDepth = 10`, `IncludeExternalCalls = true` |
+| `CallTreeBuilder` | Public entry point `BuildAsync(Solution, IMethodSymbol, CallTreeOptions, CancellationToken)`. Builds the tree depth first and honors cancellation. |
+| `InvocationCollector` | Finds the calls in a method body using Roslyn's `IOperation` tree, sorted by call-site position. Results are cached per build. |
+| `CallSite` | Internal record for one call found in a method body. |
+| `SymbolClassifier` | In source or external; stable keys (documentation IDs); dispatch kind; declaration locations. |
+| `SymbolNames` | Short, C#-style display names, such as `Cache<string, Node>.Get(string)`. |
+| `MethodLocator` | Public `FindAsync(Solution, "Ns.Type.Method[(params)]")`. Lists the candidates when a name is ambiguous. |
+| `MethodLookupException` | Thrown when the name is not found or is ambiguous, with a message the user can act on. |
+
+What the analysis does:
+
+- **Collected:** method calls, object creation, constructor initializers (`: base(...)`), and property or indexer
+  accessors that have a body in source. Auto-properties and framework properties are not shown. The compiler's
+  implicit `base()` call (for example `object.Object()`) is not shown, because it is not in the code.
+- **Lambdas:** calls inside them are listed under the method that declares the lambda.
+- **Local functions:** each gets its own node and is expanded where it is called.
+- **External calls** (BCL/NuGet): leaves marked `External`, with no location. They can be left out with
+  `IncludeExternalCalls = false`.
+- **Termination:** recursion, direct or indirect, is marked `Recursive` and not expanded. At `MaxDepth`, a method
+  that makes calls is marked `DepthLimitReached`.
+- **Determinism:** children are sorted by file, line, column and name. Node IDs are Roslyn documentation IDs, such as
+  `M:SimpleCalls.OrderController.Get(System.Int32)`.
+- **Done earlier than the plan:**
+  - Each call already gets the right `CallKind` (Interface, Virtual or Delegate). A call on `base.`, or on a sealed
+    member or type, counts as `Direct`.
+  - Delegate calls, `dynamic` calls and calls Roslyn cannot resolve are edges with no targets.
+  - **Until Step 4**, an interface or virtual call shows the declared member as its only target, not all the
+    implementations.
+
+**Fixture** (`tests/Fixtures/`, kept out of `CallTrail.slnx`):
+
+- `Fixtures.sln` with the `SimpleCalls` project (net10.0). It has its own `Directory.Build.props` and
+  `Directory.Packages.props`, so the repo's build settings don't apply to it.
+- Cases:
+  - chain with branches, static calls and BCL calls (`OrderController.Get`)
+  - constructor and a property with a body (`Order`)
+  - lambda and local function (`Pipeline.Run`)
+  - direct and mutual recursion (`Recursion`)
+  - deep chain for the depth limit (`Levels`)
+  - interface, delegate and `dynamic` calls (`Dispatcher`)
+  - overloads (`Overloads`)
+- The fixture builds with no errors or warnings.
+
+**Tests** (`tests/CallTrail.Core.Tests/`):
+
+- `FixtureWorkspace` loads the fixture solution through `MSBuildWorkspace` once, shared by an xUnit collection
+  fixture. If any project fails to load, the tests fail.
+- The test project restores the fixtures before each build, because `MSBuildWorkspace` does not restore.
+- `CallTreeBuilderTests` (16 test methods, 6 of them text snapshots) cover:
+  - the snapshots: direct calls, no external calls, lambda and local function, both kinds of recursion, depth limit,
+    and interface/delegate calls
+  - depth limit 0
+  - dynamic calls
+  - declaration and call-site locations
+  - external nodes
+  - stable IDs
+  - determinism
+  - cancellation
+  - negative depth
+- `MethodLocatorTests` (5 test methods): full name, ambiguous overloads, picking an overload by parameter types,
+  unknown names, and an unbalanced parameter list.
+
+**Dev CLI** (`src/CallTrail.Cli/`, net10.0, assembly name `calltrail`, added to `CallTrail.slnx`):
+
+```
+dotnet run --project src/CallTrail.Cli -- tree --solution <sln|slnx|csproj> --method <Ns.Type.Method[(params)]>
+    [--format text|mermaid] [--max-depth <n>] [--no-external]
+```
+
+- `CliArguments`: arguments are parsed by hand, as the plan says.
+- `WorkspaceLoader`: opens a solution or a single project and writes workspace diagnostics to stderr.
+- `Program`: registers MSBuild before using Roslyn's MSBuild workspace, supports Ctrl+C, and writes errors to
+  stderr. Exit codes: 0 success, 1 not found, 2 invalid arguments, 130 cancelled.
+
+### Verification
+
+- `dotnet build` (Core, CLI, tests): **succeeds**, with warnings treated as errors.
+- `dotnet test`: **43 passed, 0 failed.** Breakdown:
+  - 18 from Step 1
+  - 16 in `CallTreeBuilderTests`
+  - 9 in `MethodLocatorTests` (its 5 test methods, with each theory row counted separately)
+- Seven text snapshots were reviewed and accepted, in `tests/CallTrail.Core.Tests/Analysis/Snapshots/`. The main
+  one, `OrderController.Get`:
+
+  ```
+  OrderController.Get(int)
+  ├── OrderService.Load(int)
+  │   ├── Audit.Write(string)
+  │   │   └── Console.WriteLine(string) [external]
+  │   ├── OrderRepository.Find(int)
+  │   │   ├── Order.Order(int, int)
+  │   │   └── Math.Max(int, int) [external]
+  │   └── OrderService.Validate(Order)
+  │       ├── Order.IsLarge.get
+  │       │   └── Order.Threshold()
+  │       └── Audit.Write(string)
+  │           └── Console.WriteLine(string) [external]
+  ├── Audit.Write(string)
+  │   └── Console.WriteLine(string) [external]
+  └── OrderController.Format(Order)
+      └── Order.Describe()
+          └── Order.IsLarge.get
+              └── Order.Threshold()
+  ```
+
+- The dev CLI was run against `tests/Fixtures/Fixtures.sln`:
+  - text output: correct
+  - Mermaid output: correct
+  - an ambiguous overload: lists the candidates, exit code 1
+  - `--max-depth 1 --no-external`: correct
+  - missing arguments: shows the usage, exit code 2
+
+### What is left
+
+- Merge `feature/core-analysis-direct-calls` into `main`.
+- **Not tested:** an explicit `: base(...)` / `: this(...)` call is shown, but the fixture has no case for it yet.
+  It should be added when inheritance is added to the fixtures in Step 4.
+
+See [ImplementationCorrections.md](ImplementationCorrections.md) for mistakes made along the way and how they were fixed.
+
+### Known limits (planned for later steps)
+
+- Interface and virtual calls do not list their implementations yet (Step 4).
+- Calls that are not visible in the method body are not shown: user-defined operators and conversions,
+  `foreach`/`using` pattern calls, and field initializers run by constructors.
+- The same method called from several places is analyzed once, but its subtree is rebuilt for every call site.
+  Large solutions may need memoization later.
+
+### Suggested follow-ups to the plan
+
+- The "Context" section of `ImplementationPlan.md` still describes the repo as greenfield.
+- Step 4 in the plan mentions `NoImplementations` and `Unresolved` flags. The Step 1 model represents both as an
+  edge with no targets, so the wording should match the model.

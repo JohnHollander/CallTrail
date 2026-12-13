@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/CallTrail.Cli/CallTrail.Cli.csproj" />
     <Project Path="src/CallTrail.Core/CallTrail.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -1,0 +1,6 @@
+<Project>
+  <!-- Fixtures do not use the repo's central package versions. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

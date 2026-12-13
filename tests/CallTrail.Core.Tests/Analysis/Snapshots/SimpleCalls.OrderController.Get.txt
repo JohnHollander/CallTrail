@@ -1,0 +1,18 @@
+OrderController.Get(int)
+├── OrderService.Load(int)
+│   ├── Audit.Write(string)
+│   │   └── Console.WriteLine(string) [external]
+│   ├── OrderRepository.Find(int)
+│   │   ├── Order.Order(int, int)
+│   │   └── Math.Max(int, int) [external]
+│   └── OrderService.Validate(Order)
+│       ├── Order.IsLarge.get
+│       │   └── Order.Threshold()
+│       └── Audit.Write(string)
+│           └── Console.WriteLine(string) [external]
+├── Audit.Write(string)
+│   └── Console.WriteLine(string) [external]
+└── OrderController.Format(Order)
+    └── Order.Describe()
+        └── Order.IsLarge.get
+            └── Order.Threshold()

@@ -11,6 +11,13 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.Build.Locator" />
+    <!-- MSBuildLocator loads MSBuild from the installed SDK, so it must not be copied to the output. -->
+    <PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" />
+    <!-- Core is pinned to the Roslyn in Visual Studio 17.0; the test host loads projects with a newer one. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="$(RoslynHostVersion)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,5 +27,13 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
+
+  <!--
+    MSBuildWorkspace does not restore. Restore the fixtures so their framework references resolve
+    when the tests load them.
+  -->
+  <Target Name="RestoreFixtures" BeforeTargets="Build">
+    <Exec Command="dotnet restore &quot;$(MSBuildThisFileDirectory)..\Fixtures\Fixtures.sln&quot; --verbosity quiet" />
+  </Target>
 
 </Project>
