@@ -1,11 +1,14 @@
-# CallTrail – Corrections During Implementation (Step 2)
+# CallTrail – Corrections During Implementation (Steps 2–3)
 
-Things I (Claude) got wrong at first while implementing Step 2, and how each was corrected. The list
-covers this session only. I have no record of mistakes made in the session that built Steps 0 and 1.
+Things I (Claude) got wrong at first while implementing Steps 2 and 3, and how each was corrected. I have no
+record of mistakes made in the session that built Steps 0 and 1. The Step 3 entries were written afterwards
+from the transcript of the session that built it.
 
 Each entry says what happened, why it was wrong, and what fixed it.
 
 ---
+
+# Step 2
 
 ## 1. Used a Roslyn API that does not exist in the pinned version
 
@@ -87,3 +90,74 @@ None of these were corrected. You haven't been asked about them, so they are lis
   need a fixture with an older framework later.
 - **Restoring the fixtures:** the test project runs `dotnet restore` on the fixtures before every build. This adds
   a little time to each build.
+
+---
+
+# Step 3
+
+## 8. Built with Visual Studio 2022's MSBuild without checking which one the repo needs
+
+- **What happened:** the first build of the extension used Visual Studio 2022's MSBuild. It failed at once with
+  `MSB4276`: the SDK resolver could not find `Microsoft.NET.Sdk` for `CallTrail.Core`.
+- **Why it was wrong:** `global.json` pins the .NET 10 SDK, which needs MSBuild 18. I had listed the installed
+  Visual Studio versions just before, but didn't compare them with `global.json`.
+- **Fix:** the extension is built with Visual Studio 18's MSBuild. `ImplementationConclusion.md` now says that
+  Visual Studio 18 is needed to build (the built extension still targets 2022 17.0 and later).
+
+## 9. The first "skip with dotnet" target would have stopped Visual Studio from building the project too
+
+- **What happened:** the first version of `CallTrail.Vsix.csproj` defined `<Target Name="Build" Condition="'$(MSBuildRuntimeType)' == 'Core'">`
+  to skip the project under `dotnet build`.
+- **Why it was wrong:** in MSBuild a target defined later replaces the earlier one with the same name, whatever its
+  condition. Visual Studio's MSBuild would have used this empty `Build` target too (it would just not run it), so
+  the extension would never have been built.
+- **Fix:** before the first build, the skip targets were moved to `SkipWithDotnetSdk.targets`. That file is
+  *imported* only when `MSBuildRuntimeType` is `Core`, so Visual Studio never sees it.
+
+## 10. Placeholders left in the code I wrote
+
+- **What happened:**
+  - The `ProjectReference` to Core had a placeholder `<Project>{00000000-0000-0000-0000-000000000000}</Project>`.
+  - The tool window's code-behind used a type `RoutedEventArgsWrapper` that doesn't exist.
+- **Fix:** both were removed before the first build: the project GUID line was dropped (it is optional), and the
+  code-behind was rewritten with the real WPF types.
+- **Lesson:** reread hand-written project files and code for placeholders before building.
+
+## 11. Five build errors in the first extension builds
+
+All were found by the compiler or the Visual Studio SDK analyzers and fixed one build at a time:
+
+- **`CS0104`:** `Solution` was ambiguous between `Microsoft.CodeAnalysis.Solution` and the Toolkit's
+  `Community.VisualStudio.Toolkit.Solution`. Fixed with a `using Solution = Microsoft.CodeAnalysis.Solution;` alias.
+- **Accessibility:** the XAML class `CallTreeControl` was public by default, while its view model is internal.
+  Fixed with `x:ClassModifier="internal"`.
+- **`CS1929`:** `await TaskScheduler.Default` needs the `Microsoft.VisualStudio.Threading` namespace. Added the `using`.
+- **`CS8600`:** the Toolkit's `Package` property can be `null`. The tool window now checks it and throws an exception with a clear message
+  instead of casting blindly.
+- **`VSSDK007`:** a `JoinableTaskFactory.RunAsync(...)` task was not awaited. The double-click handler now uses
+  the Toolkit's `FireAndForget()`, which reports exceptions instead of dropping them.
+
+- **Lesson:** the Visual Studio SDK has its own analyzers for threading rules. Their errors are real problems,
+  not noise, and the fix should follow them rather than suppress them.
+
+## 12. Committed your screenshots by mistake
+
+- **What happened:** I committed with `git add -A`. That included two untracked screenshots in the repo root,
+  `Claude-asked-me.PNG` and `Claude-asked-me-2.PNG`, which have nothing to do with the code.
+- **Fix:** I removed them from the commit (`git rm --cached` and amend, before anything was pushed or merged).
+  The files are still on disk, untracked.
+- **Lesson:** stage files by name, or check `git status` before committing, instead of `git add -A`.
+
+---
+
+## Choices I made myself in Step 3 (not mistakes)
+
+You haven't been asked about these, so they are listed here to review:
+
+- **Two classes moved into Core:** `EnclosingMethodFinder` and `CallTreeOutline` were not in the plan. I put the
+  logic there so it can be tested and the extension stays thin.
+- **External methods navigate to the call site:** there is no source to open, so double-clicking one goes to where
+  it is called.
+- **The `Nerdbank.Streams` warning is left visible:** it comes from the Visual Studio SDK and the assembly is not
+  shipped. I didn't hide it, so the build output stays honest.
+- **amd64 only for now:** the manifest has no arm64 target yet. That is left for Step 6.

@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    Imported only when the project is built by the .NET SDK's MSBuild (dotnet build / dotnet test on the
+    solution). VSIX projects need Visual Studio's MSBuild, so these targets replace the real ones with no-ops.
+  -->
+  <Target Name="Build">
+    <Message Importance="high" Text="CallTrail.Vsix skipped: build it in Visual Studio or with Visual Studio's MSBuild." />
+  </Target>
+  <Target Name="Rebuild" DependsOnTargets="Build" />
+  <Target Name="VSTest" />
+</Project>

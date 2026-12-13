@@ -1,0 +1,6 @@
+Method: OrdersController.Get(int)  -> OrdersController.cs:10
+  Method: OrderService.GetOrder(int)  -> OrderService.cs:10
+    Method: OrderValidator.Validate(int)  -> OrderValidator.cs:10
+    Method: OrderRepository.Load(int)  -> OrderRepository.cs:10
+      Method: OrderMapper.ToDto(Order)  -> OrderMapper.cs:10
+  Method: AuditLog.Write(string)  -> AuditLog.cs:10
