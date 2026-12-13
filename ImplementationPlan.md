@@ -59,26 +59,33 @@ compilation; fixtures are loaded at runtime through `MSBuildWorkspace`.
 
 ---
 
-## Step 0: Repo scaffolding (branch `chore/scaffolding`)
-- `.gitignore` (VS template; ignore `.vs/`, `bin/`, `obj/`), `.editorconfig`, the two props files.
-- Create `CallTrail.slnx` with Core, Cli and Core.Tests. Vsix is added in step 3.
-- Empty projects that build, plus one trivial test so `dotnet build` and `dotnet test` pass.
+## Step 0: Repo scaffolding (done, together with Step 1)
+- `.editorconfig`, `Directory.Build.props`, `Directory.Packages.props`, `global.json` (.NET 10 SDK),
+  `nuget.config` (nuget.org only).
+- `CallTrail.slnx` with Core and Core.Tests. Cli is added in Step 2, Vsix in Step 3.
 
-## Step 1: Core model + renderers (Milestone 1a)
+## Step 1: Core model + renderers (Milestone 1a, done)
 **Model** (immutable records with XML docs):
 - `CallTree(CallNode Root, EndpointInfo? Endpoint)`
-- `CallNode(NodeId Id, string DisplayName, string ContainingType, SourceLocation? Location, NodeFlags Flags, ImmutableArray<CallEdge> Children)`
-- `CallEdge(CallKind Kind, CallNode Target, SourceLocation CallSite)`. Possible targets of one interface or virtual call are grouped under a single edge: `ImmutableArray<CallNode> Targets`.
-- `CallKind`: `Direct, Interface, Virtual, Delegate, External`
-- `NodeFlags` (flags enum): `Recursive, DepthLimitReached, External, Unresolved, NoImplementations`
-- `SourceLocation(string FilePath, int Line, int Column)`. Plain data with no Roslyn types, so the WPF layer needs no Roslyn types.
-- `NodeId`: a stable string built from the symbol's documentation-comment ID plus its path position, which makes output deterministic.
+- `CallNode(NodeId Id, string ContainingType, string DisplayName, SourceLocation? Location, NodeFlags Flags, ImmutableArray<CallEdge> Children)`
+- `CallEdge(CallKind Kind, string CalledMember, SourceLocation CallSite, ImmutableArray<CallNode> Targets)`.
+  `CalledMember` is the member named at the call site (for example the interface method). `Targets` are the
+  methods that may run: exactly one for a direct call, all candidates for interface/virtual calls, and empty when
+  nothing could be found.
+- `CallKind`: `Direct, Interface, Virtual, Delegate`. This is how the call is dispatched. Whether a method is
+  external is a fact about the node, so it is a flag.
+- `NodeFlags` (flags enum): `Recursive, DepthLimitReached, External`. "No implementations" and "unresolved
+  delegate" are an edge with no targets.
+- `SourceLocation(string FilePath, int Line, int Column)`, 1-based. Plain data with no Roslyn types.
+- `NodeId`: holds the stable ID string. The builder in Step 2 creates it.
 
-**Renderers** (`ICallTreeRenderer.Render(CallTree) → string`):
-- `TextRenderer`: an indented ASCII tree with markers such as `[interface]` and `↻ recursive`.
-- `MermaidRenderer`: `flowchart TD` with stable node IDs.
+**Renderers** (`ICallTreeRenderer.Render(CallTree) → string`, always `\n` line endings):
+- `TextRenderer`: an indented tree with markers such as `[interface]`, `(recursive)` and `[external]`.
+- `MermaidRenderer`: `flowchart TD` with node IDs `n0, n1, …` in depth-first order. Interface, virtual and
+  delegate calls are drawn as a hexagon with dotted arrows to each candidate.
 
-Tests: build trees by hand, then compare the output with snapshot files.
+Tests: hand-built trees (`SampleTrees`) compared with snapshot files in `Rendering/Snapshots/` using
+`SnapshotAssert`.
 
 ## Step 2: Core analysis, direct calls + dev CLI (Milestone 1b)
 - `CallTreeOptions(int MaxDepth = 10, bool IncludeExternalCalls = true)`

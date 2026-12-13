@@ -1,0 +1,12 @@
+flowchart TD
+    n0["OrdersController.Get(int)"]
+    n1["OrderService.GetOrder(int)"]
+    n0 --> n1
+    n2["OrderValidator.Validate(int)"]
+    n1 --> n2
+    n3["OrderRepository.Load(int)"]
+    n1 --> n3
+    n4["OrderMapper.ToDto(Order)"]
+    n3 --> n4
+    n5["AuditLog.Write(string)"]
+    n0 --> n5
