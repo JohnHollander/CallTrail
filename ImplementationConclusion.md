@@ -1,4 +1,4 @@
-# CallTrail – Implementation Conclusion (Steps 0–2)
+# CallTrail – Implementation Conclusion (Steps 0–3)
 
 This summarizes what has been built so far against [ImplementationPlan.md](ImplementationPlan.md).
 
@@ -7,6 +7,7 @@ This summarizes what has been built so far against [ImplementationPlan.md](Imple
 | 0 | Repo scaffolding | Done, merged to `main` |
 | 1 | Core model + Text/Mermaid renderers (Milestone 1a) | Done, merged to `main` |
 | 2 | Core analysis for direct calls + dev CLI (Milestone 1b) | Done: 43/43 tests pass. Merged to `main` (`411f32f`) |
+| 3 | Visual Studio extension MVP (Milestone 2) | Code done, `.vsix` builds, 60/60 tests pass. **Manual test in Visual Studio not done yet.** Committed on `feature/vsix-mvp` (`77bf375`), not merged |
 
 > **Sources for Steps 0 and 1:** the session that built them is not available any more. Their sections
 > are based on the git history (commit `c480af7` "Add Core model and text/Mermaid renderers (steps 0-1)",
@@ -210,5 +211,99 @@ See [ImplementationCorrections.md](ImplementationCorrections.md) for mistakes ma
 ### Suggested follow-ups to the plan
 
 - The "Context" section of `ImplementationPlan.md` still describes the repo as greenfield.
+- Step 3 in the plan says to create the project from the Community Toolkit template and doesn't mention which
+  Visual Studio builds it. It should say that the project was written by hand and is built with Visual Studio 18.
 - Step 4 in the plan mentions `NoImplementations` and `Unresolved` flags. The Step 1 model represents both as an
   edge with no targets, so the wording should match the model.
+
+---
+
+## Step 3: Visual Studio extension MVP (Milestone 2)
+
+### Decisions made with the user
+
+- **New packages (approved), in `CallTrail.Vsix` only:**
+  - `Microsoft.VisualStudio.SDK` **17.0.32112.339** and `Microsoft.VisualStudio.LanguageServices` **4.0.1**, both
+    with `ExcludeAssets="runtime"`. They are compile-time only; Visual Studio supplies them.
+  - `Community.VisualStudio.Toolkit.17` **17.0.551**, the only package bundled into the `.vsix`.
+  - `Microsoft.VSSDK.BuildTools` **17.14.2094**, build-time only. It builds the `.vsix`.
+  - The 17.0 versions keep the extension loadable in Visual Studio 2022 17.0.
+- **Project format (open decision 3):** non-SDK-style, the format the Community Toolkit template creates. No
+  Visual Studio installation on this machine has the "Visual Studio extension development" workload, so the
+  template could not be run. The project file was written by hand in that format.
+
+### What was implemented
+
+**Core additions** (so the extension holds no logic of its own; CLAUDE.md: "keep logic out of the extension"):
+
+| File | Purpose |
+|---|---|
+| `Analysis/EnclosingMethodFinder` | Public `FindAsync(Document, position, CancellationToken)`. Finds the innermost method, constructor, accessor, operator or local function at a position. Inside a lambda it gives the method that declares the lambda. Returns `null` outside a method (for example on a field). |
+| `Rendering/CallTreeOutline` | Turns a `CallTree` into `OutlineRow`s for a tree view, with the same structure and wording as `TextRenderer`. Row kinds: `Method`, `Dispatch` (interface/virtual/delegate/unresolved call, with the candidates below it) and `NoTarget`. `NavigationTarget` is the declaration when it is in source, otherwise the call site. |
+
+**Extension** (`src/CallTrail.Vsix/`, net48, non-SDK-style, added to `CallTrail.slnx`):
+
+| File | Purpose |
+|---|---|
+| `CallTrailPackage` | `ToolkitPackage` with background load. Registers the tool window and the command. |
+| `VSCommandTable.vsct` / `.cs` | **Show Call Tree** in the code editor context menu (`IDM_VS_CTXT_CODEWIN`), with the `CallHierarchy` icon. |
+| `Commands/ShowCallTreeCommand` | Gets the caret position on the UI thread, switches to a background thread, finds the method through `SymbolAtCaretService`, runs `CallTreeBuilder.BuildAsync` and shows the result. A new run cancels the previous one. |
+| `Services/SymbolAtCaretService` | Gets the Roslyn `Document` from `VisualStudioWorkspace` (unsaved changes included) and calls `EnclosingMethodFinder`. |
+| `Services/NavigationService` | Opens the file and moves the caret to the line and column. |
+| `Services/OutputPaneLogger` | Writes errors in full to a "CallTrail" output pane. |
+| `ToolWindows/CallTreeToolWindow` + `CallTreeControl.xaml` | A `TreeView` and a status line for "loading", "no method at caret" and error messages. Double-click or Enter on a row opens the code. |
+| `ViewModels/*` | `CallTreeViewModel`, `CallNodeViewModel` (wraps an `OutlineRow`) and `ObservableObject`. |
+| `source.extension.vsixmanifest` | Version 0.1.0, Visual Studio `[17.0,19.0)` on amd64. Publisher, icon, license and tags are left for Step 6. |
+
+**Build setup:**
+
+- Visual Studio supplies Roslyn, `System.Collections.Immutable` and its own SDK assemblies. A target
+  (`ExcludeVisualStudioProvidedAssemblies`) removes every NuGet assembly except the Toolkit from the output and the
+  `.vsix`, so no second copy is loaded next to Visual Studio's.
+- `dotnet build` / `dotnet test` cannot build a `.vsix`. With the .NET SDK's MSBuild the project imports
+  `SkipWithDotnetSdk.targets`, which replaces `Build`, `Rebuild` and `VSTest` with a message. The rest of the
+  solution still builds and tests with `dotnet`.
+- The extension is built with **Visual Studio 18 (2026)'s MSBuild**, not Visual Studio 2022's: `global.json` pins
+  the .NET 10 SDK, which needs MSBuild 18. The built extension still targets Visual Studio 2022 17.0 and later.
+
+**Tests** (`tests/CallTrail.Core.Tests/`), 17 new test cases:
+
+- `EnclosingMethodFinderTests`: method body, method signature, constructor, property getter, a method that uses a
+  property, a lambda (gives the outer method), a local function, two positions outside a method (field, namespace),
+  and a position past the end of the file.
+- `CallTreeOutlineTests`: 4 snapshots (`Outline.DirectCallsWithBranches`, `Outline.Dispatch`, `Outline.Flags`,
+  `Outline.Endpoint`) in `Rendering/Snapshots/`, plus where the root and an external method navigate to, and a
+  `null` tree.
+
+### Verification
+
+- `dotnet build` (whole solution): **succeeds**, with warnings treated as errors. `CallTrail.Vsix` is skipped with
+  a message.
+- `dotnet test`: **60 passed, 0 failed** (43 from Steps 0–2, 17 new). Re-run on `feature/vsix-mvp` when this file
+  was updated.
+- The four outline snapshots were reviewed and accepted.
+- `CallTrail.Vsix` builds into `CallTrail.Vsix.vsix` with Visual Studio 18's MSBuild. Its only warning is a
+  version conflict for `Nerdbank.Streams`, which comes from the Visual Studio SDK and is not shipped.
+- **Contents of the `.vsix`** (the check the plan requires), opened as a zip: only `CallTrail.Vsix.dll`,
+  `CallTrail.Core.dll` and the Toolkit. **No `Microsoft.CodeAnalysis*.dll`**, no Visual Studio SDK assemblies.
+- The generated `.pkgdef` registers the package, the menu and the tool window, and allows background loading.
+
+### What is left
+
+- **Manual test in the experimental instance (not done).** Nothing in Step 3 has run inside Visual Studio yet:
+  1. Open `CallTrail.slnx` in **Visual Studio 18**, set `CallTrail.Vsix` as the startup project and press F5.
+     If the experimental instance does not start, install the "Visual Studio extension development" workload.
+  2. In the experimental instance, open `tests/Fixtures/Fixtures.sln`.
+  3. Right-click inside `OrderController.Get` → **Show Call Tree**. The tree should match the Step 2 snapshot above.
+  4. Double-click a few rows and check that the editor goes to the right line.
+  5. Edit `Get` without saving, run the command again and check that the tree changes.
+  6. Right-click on a field and check that a message is shown, not an error.
+- Fix whatever the manual test finds, then merge `feature/vsix-mvp` into `main`.
+
+### Known limits
+
+- The extension installs only on amd64. arm64 is added with the rest of the manifest in Step 6.
+- The tree view has no icons or tooltips per `CallKind` or flag yet; they show as text markers, as in
+  `TextRenderer`. Icons are planned for Step 4.
+- Building the extension needs Visual Studio 18. Visual Studio 2022 cannot build the solution because of the
+  .NET 10 SDK in `global.json`.
