@@ -1,0 +1,20 @@
+flowchart TD
+    n0["TreeWalker.Walk(Node)"]
+    n1["TreeWalker.Visit(Node)"]
+    n0 --> n1
+    n2["TreeWalker.Walk(Node) (recursive)"]
+    n1 --> n2
+    n3["DeepService.Level1()"]
+    n0 --> n3
+    n4["DeepService.Level2() (depth limit reached)"]
+    n3 --> n4
+    n5["List#lt;Node#gt;.Add(Node) [external]"]
+    n0 --> n5
+    n6["Cache#lt;string, Node#gt;.Get(string)"]
+    n0 --> n6
+    classDef external fill:#eeeeee,stroke:#999999,color:#555555
+    class n5 external
+    classDef recursive stroke-dasharray:5 5
+    class n2 recursive
+    classDef depthLimit stroke-dasharray:2 2
+    class n4 depthLimit

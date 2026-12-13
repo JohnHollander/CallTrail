@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CallTrail.Core/CallTrail.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CallTrail.Core.Tests/CallTrail.Core.Tests.csproj" />
+  </Folder>
+</Solution>

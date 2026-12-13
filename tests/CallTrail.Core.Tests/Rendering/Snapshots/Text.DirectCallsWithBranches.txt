@@ -1,0 +1,6 @@
+OrdersController.Get(int)
+├── OrderService.GetOrder(int)
+│   ├── OrderValidator.Validate(int)
+│   └── OrderRepository.Load(int)
+│       └── OrderMapper.ToDto(Order)
+└── AuditLog.Write(string)
