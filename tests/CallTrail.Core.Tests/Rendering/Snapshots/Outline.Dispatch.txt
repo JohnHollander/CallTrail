@@ -1,0 +1,12 @@
+Method: OrderService.Process(Order)  -> OrderService.cs:10
+  Dispatch: [interface] IOrderRepository.Save(Order)  -> Caller.cs:20
+    Method: SqlOrderRepository.Save(Order)  -> SqlOrderRepository.cs:10
+      Method: SqlConnectionFactory.Open()  -> SqlConnectionFactory.cs:10
+    Method: InMemoryOrderRepository.Save(Order)  -> InMemoryOrderRepository.cs:10
+  Dispatch: [interface] INotifier.Notify(Order)  -> Caller.cs:20
+    NoTarget: (no implementations found in solution)  -> Caller.cs:20
+  Dispatch: [virtual] PriceCalculator.Calculate(Order)  -> Caller.cs:20
+    Method: PriceCalculator.Calculate(Order)  -> PriceCalculator.cs:10
+    Method: DiscountPriceCalculator.Calculate(Order)  -> DiscountPriceCalculator.cs:10
+  Dispatch: [delegate] Func<Order, bool>.Invoke(Order)  -> Caller.cs:20
+    NoTarget: (target not known statically)  -> Caller.cs:20

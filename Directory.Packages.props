@@ -18,6 +18,16 @@
     <PackageVersion Include="System.Collections.Immutable" Version="5.0.0" />
   </ItemGroup>
   <ItemGroup>
+    <!--
+      Visual Studio extension. The SDK and LanguageServices are compile-time only (Visual Studio supplies them);
+      keep them at 17.0 / 4.0.1 so the extension loads in Visual Studio 17.0. BuildTools only builds the .vsix.
+    -->
+    <PackageVersion Include="Microsoft.VisualStudio.SDK" Version="17.0.32112.339" />
+    <PackageVersion Include="Microsoft.VisualStudio.LanguageServices" Version="4.0.1" />
+    <PackageVersion Include="Community.VisualStudio.Toolkit.17" Version="17.0.551" />
+    <PackageVersion Include="Microsoft.VSSDK.BuildTools" Version="17.14.2094" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Dev CLI and test hosts only (never part of the extension). -->
     <PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
     <!-- Referenced only to exclude their runtime assets: MSBuildLocator loads MSBuild from the installed SDK. -->

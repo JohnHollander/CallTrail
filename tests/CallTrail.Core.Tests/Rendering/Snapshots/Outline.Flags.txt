@@ -1,0 +1,7 @@
+Method: TreeWalker.Walk(Node)  -> TreeWalker.cs:10
+  Method: TreeWalker.Visit(Node)  -> TreeWalker.cs:10
+    Method: TreeWalker.Walk(Node) (recursive)  -> TreeWalker.cs:10
+  Method: DeepService.Level1()  -> DeepService.cs:10
+    Method: DeepService.Level2() (depth limit reached)  -> DeepService.cs:10
+  Method: List<Node>.Add(Node) [external]  -> Caller.cs:20
+  Method: Cache<string, Node>.Get(string)  -> Cache<string, Node>.cs:10

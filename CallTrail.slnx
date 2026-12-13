@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/CallTrail.Cli/CallTrail.Cli.csproj" />
     <Project Path="src/CallTrail.Core/CallTrail.Core.csproj" />
+    <Project Path="src/CallTrail.Vsix/CallTrail.Vsix.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CallTrail.Core.Tests/CallTrail.Core.Tests.csproj" />

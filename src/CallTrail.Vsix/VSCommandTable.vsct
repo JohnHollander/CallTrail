@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+  <Include href="KnownImageIds.vsct" />
+
+  <Commands package="CallTrail">
+    <Groups>
+      <!-- Code editor context menu. -->
+      <Group guid="CallTrail" id="CodeWindowGroup" priority="0x0600">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_CODEWIN" />
+      </Group>
+    </Groups>
+
+    <Buttons>
+      <Button guid="CallTrail" id="ShowCallTreeCommand" priority="0x0100" type="Button">
+        <Parent guid="CallTrail" id="CodeWindowGroup" />
+        <Icon guid="ImageCatalogGuid" id="CallHierarchy" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings>
+          <ButtonText>Show Call Tree</ButtonText>
+          <LocCanonicalName>.CallTrail.ShowCallTree</LocCanonicalName>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <Symbols>
+    <!-- Keep in sync with VSCommandTable.cs. -->
+    <GuidSymbol name="CallTrail" value="{c1a7b6f1-dbfd-4c84-954a-438d43e0578b}">
+      <IDSymbol name="CodeWindowGroup" value="0x0001" />
+      <IDSymbol name="ShowCallTreeCommand" value="0x0100" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>
