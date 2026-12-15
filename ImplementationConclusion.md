@@ -9,7 +9,7 @@ This summarizes what has been built so far against [ImplementationPlan.md](Imple
 | 2 | Core analysis for direct calls + dev CLI (Milestone 1b) | Done: 43/43 tests pass. Merged to `main` (`411f32f`) |
 | 3 | Visual Studio extension MVP (Milestone 2) | Done: 60/60 tests pass, manual test in Visual Studio 2026 passed. Merged to `main` from `feature/vsix-mvp` |
 | 4 | Interfaces, virtual calls, icons and tooltips (Milestone 3) | Done: 80/80 tests pass, manual test in Visual Studio passed. Merged to `main` from `feature/interface-and-virtual-calls` |
-| 5 | HTTP endpoints (Milestone 4) | Implemented on `feature/http-endpoints`: 104/104 tests pass. **Manual test in Visual Studio remains** |
+| 5 | HTTP endpoints (Milestone 4) | Done: 104/104 tests pass, manual test in Visual Studio passed. Merged to `main` from `feature/http-endpoints` |
 
 > **Sources for Steps 0 and 1:** the session that built them is not available any more. Their sections
 > are based on the git history (commit `c480af7` "Add Core model and text/Mermaid renderers (steps 0-1)",
@@ -394,11 +394,13 @@ No packages were added. Core matches ASP.NET types by name and does not referenc
 
 ### What is left
 
-- **Manual test in the experimental instance, not done yet.** Open `tests/Fixtures/Fixtures.sln`, project `WebApiSample`:
+- **Manual test in the experimental instance: passed**, as reported by you. The test steps, in `tests/Fixtures/Fixtures.sln`,
+  project `WebApiSample`, were:
   1. `OrdersController.Get`: the root shows `GET /api/Orders/{id:int}`.
   2. `Program.cs`, on `app.MapGet("/health", …)`: the tree starts at the lambda.
   3. `OrderEndpoints.cs`, on `group.MapGet("/{id:int}", GetOrder)`: the root is `GetOrder`, with the group's route.
   4. `Program.cs`, on `app.Run()`: a message is shown, not an error.
+- Nothing else is left for Step 5.
 
 ### Known limits
 
