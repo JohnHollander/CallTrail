@@ -18,7 +18,9 @@ namespace CallTrail.Core.Analysis;
 /// </summary>
 /// <remarks>
 /// Collected: method calls (including delegate and dynamic invocations), object creation,
-/// constructor initializers, and property or indexer accessors that have a body in source.
+/// constructor initializers, and property or indexer accessors that have a body in source. Accessors of
+/// interface and virtual properties in source are collected even without a body, since an implementation
+/// may have one; the caller decides once the targets are known.
 /// Calls inside lambdas belong to the method that declares the lambda. Calls inside a local function
 /// belong to the local function, which becomes its own node when it is called.
 /// </remarks>
@@ -70,6 +72,13 @@ internal sealed class InvocationCollector
         _cache[key] = sorted;
         return sorted;
     }
+
+    /// <summary>
+    /// Whether the method has code in source. Auto-properties and accessors outside the solution do not,
+    /// and are not worth a node.
+    /// </summary>
+    public static bool HasSourceBody(IMethodSymbol method) =>
+        method.OriginalDefinition.DeclaringSyntaxReferences.Any(r => HasBody(r.GetSyntax()));
 
     private static bool HasBody(SyntaxNode syntax) => syntax switch
     {
@@ -163,7 +172,8 @@ internal sealed class InvocationCollector
         {
             foreach (var accessor in AccessorsUsed(operation))
             {
-                if (HasSourceBody(accessor))
+                var mayRunOther = SymbolClassifier.DispatchKind(accessor, operation.Instance) != CallKind.Direct;
+                if (HasSourceBody(accessor) || (mayRunOther && SymbolClassifier.IsInSource(accessor)))
                 {
                     Add(accessor, operation.Instance, operation.Syntax);
                 }
@@ -197,7 +207,7 @@ internal sealed class InvocationCollector
         {
             var kind = SymbolClassifier.DispatchKind(target, instance);
             var display = SymbolClassifier.ForDisplay(target);
-            _calls.Add(new CallSite(kind, target, SymbolNames.FullName(display), CallSiteLocation(syntax)));
+            _calls.Add(new CallSite(kind, target, SymbolNames.FullName(display), CallSiteLocation(syntax), instance?.Type as INamedTypeSymbol));
         }
 
         private void AddUnresolved(SyntaxNode calledExpression, SyntaxNode syntax)
@@ -227,10 +237,6 @@ internal sealed class InvocationCollector
                 yield return setter;
             }
         }
-
-        /// <summary>Auto-properties and accessors outside the solution are not worth a node.</summary>
-        private static bool HasSourceBody(IMethodSymbol accessor) =>
-            accessor.OriginalDefinition.DeclaringSyntaxReferences.Any(r => HasBody(r.GetSyntax()));
 
         /// <summary>Points at the called name, such as <c>Load</c> in <c>_service.Load(id)</c>.</summary>
         private static SourceLocation CallSiteLocation(SyntaxNode syntax)

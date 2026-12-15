@@ -1,0 +1,6 @@
+OrderService.Source()
+└── [interface] IOrderRepository.Name.get
+    ├── CachingOrderRepository.Name.get
+    ├── InMemoryOrderRepository.Name.get
+    └── SqlOrderRepository.Name.get
+        └── SqlOrderRepository.BuildName()

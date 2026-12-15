@@ -1,4 +1,4 @@
-# CallTrail – Implementation Conclusion (Steps 0–3)
+# CallTrail – Implementation Conclusion (Steps 0–4)
 
 This summarizes what has been built so far against [ImplementationPlan.md](ImplementationPlan.md).
 
@@ -8,6 +8,7 @@ This summarizes what has been built so far against [ImplementationPlan.md](Imple
 | 1 | Core model + Text/Mermaid renderers (Milestone 1a) | Done, merged to `main` |
 | 2 | Core analysis for direct calls + dev CLI (Milestone 1b) | Done: 43/43 tests pass. Merged to `main` (`411f32f`) |
 | 3 | Visual Studio extension MVP (Milestone 2) | Done: 60/60 tests pass, manual test in Visual Studio 2026 passed. Merged to `main` from `feature/vsix-mvp` |
+| 4 | Interfaces, virtual calls, icons and tooltips (Milestone 3) | Implemented on `feature/interface-and-virtual-calls`: 80/80 tests pass. **Manual test in Visual Studio remains** |
 
 > **Sources for Steps 0 and 1:** the session that built them is not available any more. Their sections
 > are based on the git history (commit `c480af7` "Add Core model and text/Mermaid renderers (steps 0-1)",
@@ -213,8 +214,6 @@ See [ImplementationCorrections.md](ImplementationCorrections.md) for mistakes ma
 - The "Context" section of `ImplementationPlan.md` still describes the repo as greenfield.
 - Step 3 in the plan says to create the project from the Community Toolkit template and doesn't mention which
   Visual Studio builds it. It should say that the project was written by hand and is built with Visual Studio 18.
-- Step 4 in the plan mentions `NoImplementations` and `Unresolved` flags. The Step 1 model represents both as an
-  edge with no targets, so the wording should match the model.
 
 ---
 
@@ -308,3 +307,55 @@ See [ImplementationCorrections.md](ImplementationCorrections.md) for mistakes ma
   `TextRenderer`. Icons are planned for Step 4.
 - Building the extension needs Visual Studio 18. Visual Studio 2022 cannot build the solution because of the
   .NET 10 SDK in `global.json`.
+
+---
+
+## Step 4: Interfaces, virtual calls, icons and tooltips (Milestone 3)
+
+This replaces the Step 2 and 3 limits about missing implementations, the untested `: base(...)` / `: this(...)`
+calls, and the missing icons and tooltips. Recursion, the depth limit and delegate calls were already done in Step 2.
+No packages were added.
+
+### What was implemented
+
+| File | Purpose |
+|---|---|
+| `Analysis/CallTargetResolver` (Core) | Finds the methods a call may run, with Roslyn's `SymbolFinder`. Sorted by name and cached per build. |
+| `Analysis/TypeCompatibility` (Core) | Rules out targets that cannot run. When in doubt, the target is kept. |
+| `Rendering/CallTreeOutline`, `RenderText` (Core) | Rows now have a `CallKind` and an `Explanation` in full sentences. |
+| `ViewModels/RowIcons`, `CallTreeControl.xaml` (extension) | An icon per call kind and flag. The tooltip shows the explanation and the location. |
+
+How targets are chosen:
+
+- **Interface calls:** all implementations in the solution, including explicit ones, overrides of them, and the
+  interface's own default implementation.
+- **Virtual calls:** the member the receiver's type has, plus the overrides in types derived from it. A call on a
+  `Circle` does not list `Square`'s override.
+- **Generics:** a call on `IHandler<OrderCreated>` does not list a handler for `OrderDeleted`. An open generic
+  implementation is kept.
+- **Abstract members** are never targets, since they have no code.
+- **Framework interfaces and virtual members:** only implementations in the solution are listed. Such calls are shown
+  with `IncludeExternalCalls = false` too, if the solution has an implementation.
+- **Interface and virtual properties** are shown when at least one implementation has a getter or setter with code.
+
+### Verification
+
+- `dotnet test`: **80 passed, 0 failed** (60 from Steps 0–3, 20 new). New fixture project: `tests/Fixtures/WebApiSample`.
+- 16 new snapshots were reviewed. `SimpleCalls.Dispatcher.Send.txt` changed on purpose: an interface without
+  implementations now says so, instead of showing the interface member as its own target.
+- `CallTrail.Vsix` builds with Visual Studio 18's MSBuild, and the `.vsix` contains no Roslyn or Visual Studio assemblies.
+
+### What is left
+
+- **Manual test in the experimental instance, not done yet.** Open `tests/Fixtures/Fixtures.sln` and check:
+  1. `OrderService.Get` in `WebApiSample` lists three repositories, and the caching one is marked recursive inside itself.
+  2. `OrderService.Sum` and `PriceRule.Apply` show the delegate and virtual icons.
+  3. The tooltips explain the markers.
+  4. The icons are readable in both the light and the dark theme.
+
+### Known limits
+
+- Every call site gets its own copy of the subtree, so interfaces with many implementations can make trees very large.
+  This matters more now than in Step 2. Not measured on a large solution yet.
+- A generic base class whose inherited member implements the same interface with other type arguments in a derived
+  class may be left out.

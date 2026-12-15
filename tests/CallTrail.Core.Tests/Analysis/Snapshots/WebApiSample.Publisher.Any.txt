@@ -1,0 +1,5 @@
+Publisher.Any<TMessage>(IHandler<TMessage>, TMessage)
+└── [interface] IHandler<TMessage>.Handle(TMessage)
+    ├── LoggingHandler<TMessage>.Handle(TMessage)
+    ├── OrderCreatedHandler.Handle(OrderCreated)
+    └── OrderDeletedHandler.Handle(OrderDeleted)

@@ -1,0 +1,21 @@
+OrderService.Sum(IEnumerable<int>, Func<Order, decimal>)
+├── Enumerable.Select<int, Order>(IEnumerable<int>, Func<int, Order>) [external]
+├── OrderService.Get(int)
+│   └── [interface] IOrderRepository.Find(int)
+│       ├── CachingOrderRepository.Find(int)
+│       │   └── [interface] IOrderRepository.Find(int)
+│       │       ├── CachingOrderRepository.Find(int) (recursive)
+│       │       ├── InMemoryOrderRepository.Find(int)
+│       │       │   └── CollectionExtensions.GetValueOrDefault<int, Order>(IReadOnlyDictionary<int, Order>, int) [external]
+│       │       └── SqlOrderRepository.Find(int)
+│       │           └── SqlOrderRepository.Query(int)
+│       │               └── Order.Order(int, decimal)
+│       ├── InMemoryOrderRepository.Find(int)
+│       │   └── CollectionExtensions.GetValueOrDefault<int, Order>(IReadOnlyDictionary<int, Order>, int) [external]
+│       └── SqlOrderRepository.Find(int)
+│           └── SqlOrderRepository.Query(int)
+│               └── Order.Order(int, decimal)
+├── Enumerable.Sum<Order>(IEnumerable<Order>, Func<Order, decimal>) [external]
+└── OrderService.Apply(Order, Func<Order, decimal>)
+    └── [delegate] Func<Order, decimal>.Invoke(Order)
+        └── (target not known statically)

@@ -21,7 +21,8 @@ public static class CallTreeBuilder
     /// <param name="options">Depth limit and which calls to include.</param>
     /// <param name="cancellationToken">Cancels the analysis.</param>
     /// <returns>
-    /// The tree. Children are in call-site order. A method that already appears on the path above it is
+    /// The tree. Children are in call-site order. Interface and virtual calls list every method in the solution
+    /// that may run, sorted by name. A method that already appears on the path above it is
     /// marked <see cref="NodeFlags.Recursive"/>, methods outside the solution <see cref="NodeFlags.External"/>,
     /// and methods at the depth limit <see cref="NodeFlags.DepthLimitReached"/>; none of these are expanded.
     /// </returns>
@@ -53,7 +54,7 @@ public static class CallTreeBuilder
             throw new ArgumentOutOfRangeException(nameof(options), options.MaxDepth, "MaxDepth must not be negative.");
         }
 
-        var session = new Session(new InvocationCollector(solution), options, cancellationToken);
+        var session = new Session(new InvocationCollector(solution), new CallTargetResolver(solution), options, cancellationToken);
         var root = await session.BuildNodeAsync(method, depth: 0, ImmutableHashSet<string>.Empty).ConfigureAwait(false);
         return new CallTree(root);
     }
@@ -61,12 +62,18 @@ public static class CallTreeBuilder
     private sealed class Session
     {
         private readonly InvocationCollector _collector;
+        private readonly CallTargetResolver _resolver;
         private readonly CallTreeOptions _options;
         private readonly CancellationToken _cancellationToken;
 
-        public Session(InvocationCollector collector, CallTreeOptions options, CancellationToken cancellationToken)
+        public Session(
+            InvocationCollector collector,
+            CallTargetResolver resolver,
+            CallTreeOptions options,
+            CancellationToken cancellationToken)
         {
             _collector = collector;
+            _resolver = resolver;
             _options = options;
             _cancellationToken = cancellationToken;
         }
@@ -121,31 +128,54 @@ public static class CallTreeBuilder
             return Node(NodeFlags.None, edges.MoveToImmutable());
         }
 
-        private async Task<CallEdge> BuildEdgeAsync(CallSite call, int depth, ImmutableHashSet<string> path)
+        private async Task<CallEdge> BuildEdgeAsync(ResolvedCall call, int depth, ImmutableHashSet<string> path)
         {
-            // A delegate's target is not known statically; an unresolved call has no target at all.
-            if (call.Target is null || call.Kind == CallKind.Delegate)
+            var targets = ImmutableArray.CreateBuilder<CallNode>(call.Targets.Length);
+            foreach (var target in call.Targets)
             {
-                return new CallEdge(call.Kind, call.CalledMember, call.Location, ImmutableArray<CallNode>.Empty);
+                targets.Add(await BuildNodeAsync(target, depth, path).ConfigureAwait(false));
             }
 
-            var target = await BuildNodeAsync(call.Target, depth, path).ConfigureAwait(false);
-            return new CallEdge(call.Kind, call.CalledMember, call.Location, ImmutableArray.Create(target));
+            return new CallEdge(call.Site.Kind, call.Site.CalledMember, call.Site.Location, targets.MoveToImmutable());
         }
 
-        private async Task<ImmutableArray<CallSite>> RelevantCallsAsync(IMethodSymbol definition)
+        private async Task<ImmutableArray<ResolvedCall>> RelevantCallsAsync(IMethodSymbol definition)
         {
-            var calls = await _collector.CollectAsync(definition, _cancellationToken).ConfigureAwait(false);
-            if (_options.IncludeExternalCalls)
+            var sites = await _collector.CollectAsync(definition, _cancellationToken).ConfigureAwait(false);
+            var calls = ImmutableArray.CreateBuilder<ResolvedCall>(sites.Length);
+            foreach (var site in sites)
             {
-                return calls;
+                _cancellationToken.ThrowIfCancellationRequested();
+                var targets = await _resolver.ResolveAsync(site, _cancellationToken).ConfigureAwait(false);
+                var call = new ResolvedCall(site, targets);
+                if (IsRelevant(call))
+                {
+                    calls.Add(call);
+                }
             }
 
-            return calls
-                .Where(c => c.Target is null
-                    || c.Kind == CallKind.Delegate
-                    || SymbolClassifier.IsInSource(SymbolClassifier.Definition(c.Target)))
-                .ToImmutableArray();
+            return calls.ToImmutable();
+        }
+
+        private bool IsRelevant(ResolvedCall call)
+        {
+            if (call.Site.Target is not { } called || call.Site.Kind == CallKind.Delegate)
+            {
+                return true;
+            }
+
+            // Like auto-properties, a property without code in any implementation is not worth a node.
+            if (called.AssociatedSymbol is IPropertySymbol)
+            {
+                return call.Targets.Any(InvocationCollector.HasSourceBody);
+            }
+
+            return _options.IncludeExternalCalls
+                || SymbolClassifier.IsInSource(SymbolClassifier.Definition(called))
+                || call.Targets.Any(t => SymbolClassifier.IsInSource(SymbolClassifier.Definition(t)));
         }
     }
+
+    /// <summary>A call with the methods it may run.</summary>
+    private sealed record ResolvedCall(CallSite Site, ImmutableArray<IMethodSymbol> Targets);
 }

@@ -1,0 +1,11 @@
+PriceRules.Create(bool)
+├── DiscountPriceRule.DiscountPriceRule()
+│   └── StandardPriceRule.StandardPriceRule(string)
+│       └── PriceRule.PriceRule(string)
+│           └── PriceRule.Normalize(string)
+│               └── string.Trim() [external]
+└── StandardPriceRule.StandardPriceRule()
+    └── StandardPriceRule.StandardPriceRule(string)
+        └── PriceRule.PriceRule(string)
+            └── PriceRule.Normalize(string)
+                └── string.Trim() [external]

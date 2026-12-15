@@ -1,0 +1,4 @@
+Labels.OfCircle(Circle)
+└── [virtual] Shape.Label()
+    ├── Ring.Label()
+    └── Shape.Label()

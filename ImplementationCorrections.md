@@ -1,6 +1,6 @@
-# CallTrail – Corrections During Implementation (Steps 2–3)
+# CallTrail – Corrections During Implementation (Steps 2–4)
 
-Things I (Claude) got wrong at first while implementing Steps 2 and 3, and how each was corrected. I have no
+Things I (Claude) got wrong at first while implementing Steps 2 to 4, and how each was corrected. I have no
 record of mistakes made in the session that built Steps 0 and 1. The Step 3 entries were written afterwards
 from the transcript of the session that built it.
 
@@ -161,3 +161,44 @@ You haven't been asked about these, so they are listed here to review:
 - **The `Nerdbank.Streams` warning is left visible:** it comes from the Visual Studio SDK and the assembly is not
   shipped. I didn't hide it, so the build output stays honest.
 - **amd64 only for now:** the manifest has no arm64 target yet. That is left for Step 6.
+
+---
+
+# Step 4
+
+## 13. A fixture edit that silently did nothing
+
+- **What happened:** I fixed a compiler warning in `Pricing.cs` with `sed`, which also changed the file's line endings
+  from CRLF to LF. My next scripted edit searched for CRLF text, matched nothing and reported no error. The new
+  `PriceRules` class was therefore missing, and the constructor test failed because its method did not exist.
+- **Fix:** I made the edit again and restored the CRLF line endings.
+- **Lesson:** a scripted replacement must fail when it matches nothing. I repeated the mistake when updating the title
+  of this file, and only saw it when checking the result.
+
+## 14. A test that did not cover what its name said
+
+- **What happened:** `Explicit_base_and_this_constructor_calls_are_shown` only reached `: base(...)` calls. Nothing in
+  its tree used `: this(...)`.
+- **Fix:** found when reviewing the snapshot, before accepting it. `PriceRules.Create` now creates both price rules,
+  so both kinds of call are in the tree.
+- **Lesson:** compare a snapshot with the test's name, not only with the code.
+
+## 15. Wrong namespace in the tool window's XAML
+
+- **What happened:** the extension build failed with `MC3072`. I had looked for `ImageThemingUtilities` in
+  `Microsoft.VisualStudio.Imaging`, which is the name of its assembly. Its namespace is `Microsoft.VisualStudio.PlatformUI`.
+- **Fix:** added the right `xmlns`.
+- **Lesson:** a failed build leaves the previous `.vsix` in `bin`. Check that the build succeeded before inspecting the file.
+
+---
+
+## Choices I made myself in Step 4 (not mistakes)
+
+You haven't been asked about these, so they are listed here to review:
+
+- **Impossible targets are left out:** overrides the receiver's type cannot have, and generic implementations with
+  other type arguments. When in doubt, the target is kept.
+- **Framework interfaces list only implementations in the solution**, not the ones in .NET or NuGet packages. These
+  calls are shown even when external calls are turned off.
+- **Interface and virtual properties** are shown only when at least one implementation has code.
+- **The icons** were picked from Visual Studio's own set and have not been seen in Visual Studio yet.

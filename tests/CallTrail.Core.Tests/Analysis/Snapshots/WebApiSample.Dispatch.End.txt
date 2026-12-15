@@ -1,0 +1,4 @@
+Dispatch.End(IDisposable)
+└── [interface] IDisposable.Dispose()
+    └── Session.Dispose()
+        └── Session.Close()

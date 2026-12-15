@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CallTrail.Core.Rendering;
+using Microsoft.VisualStudio.Imaging.Interop;
 
 namespace CallTrail.Vsix.ViewModels;
 
@@ -30,10 +32,23 @@ internal sealed class CallNodeViewModel : ObservableObject
     /// <summary>The text shown in the tree.</summary>
     public string Label => Row.Label;
 
-    /// <summary>Where double-click or Enter goes, as <c>path(line,column)</c>.</summary>
-    public string? ToolTip => Row.NavigationTarget is { } target
-        ? $"{target.FilePath}({target.Line},{target.Column})"
-        : null;
+    /// <summary>The icon for the kind of call or the method's flags.</summary>
+    public ImageMoniker Icon => RowIcons.For(Row);
+
+    /// <summary>
+    /// What the row's markers mean, and where double-click or Enter goes as <c>path(line,column)</c>.
+    /// </summary>
+    public string? ToolTip
+    {
+        get
+        {
+            var target = Row.NavigationTarget is { } location
+                ? $"{location.FilePath}({location.Line},{location.Column})"
+                : null;
+            var lines = new[] { Row.Explanation, target }.Where(line => line is not null).ToList();
+            return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
+        }
+    }
 
     /// <summary>The rows below this one.</summary>
     public IReadOnlyList<CallNodeViewModel> Children =>

@@ -1,0 +1,5 @@
+Branch.Count()
+├── [interface] INode.Count()
+│   ├── Branch.Count() (recursive)
+│   └── Leaf.Count()
+└── Branch.Own()

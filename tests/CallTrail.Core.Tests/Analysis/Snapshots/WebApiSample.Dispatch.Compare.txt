@@ -1,0 +1,3 @@
+Dispatch.Compare(IComparer<int>)
+└── [interface] IComparer<int>.Compare(int, int)
+    └── (no implementations found in solution)
