@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 using CallTrail.Core.Model;
 
 namespace CallTrail.Core.Rendering;
@@ -82,7 +84,9 @@ internal static class RenderText
         return sentences.Count == 0 ? null : string.Join(" ", sentences);
     }
 
-    public static string Endpoint(EndpointInfo endpoint) => endpoint.HttpMethod + " " + endpoint.RouteTemplate;
+    /// <summary>All endpoints on one line, such as <c>GET /orders, HEAD /orders</c>.</summary>
+    public static string Endpoints(ImmutableArray<EndpointInfo> endpoints) =>
+        string.Join(", ", endpoints.Select(e => e.HttpMethod + " " + e.RouteTemplate));
 
     /// <summary>
     /// A direct call to exactly one target is shown as the target itself.

@@ -10,19 +10,26 @@ internal enum OutputFormat
     Mermaid,
 }
 
-/// <summary>The parsed command line of <c>calltrail tree</c>.</summary>
-internal sealed record CliArguments(string SolutionPath, string MethodName, OutputFormat Format, CallTreeOptions Options)
+/// <summary>The parsed command line of <c>calltrail tree</c>. Either the method or the endpoint is set, not both.</summary>
+internal sealed record CliArguments(
+    string SolutionPath,
+    string? MethodName,
+    string? Endpoint,
+    OutputFormat Format,
+    CallTreeOptions Options)
 {
     public const string Usage =
         """
         Usage:
-          calltrail tree --solution <path.sln|.slnx|.csproj> --method <Namespace.Type.Method[(params)]>
+          calltrail tree --solution <path.sln|.slnx|.csproj>
+                         (--method <Namespace.Type.Method[(params)]> | --endpoint "<METHOD> <route>")
                          [--format text|mermaid] [--max-depth <n>] [--no-external]
 
         Options:
           --solution     Solution or project to load. It must be restored (dotnet restore).
           --method       Full name of the method to start from, e.g. App.Controllers.OrdersController.Get.
                          Add parameter types to pick an overload: App.OrdersController.Get(int).
+          --endpoint     HTTP endpoint to start from, e.g. "GET /api/orders/{id}".
           --format       Output format. Default: text.
           --max-depth    Call levels shown below the method. Default: 10.
           --no-external  Leave out calls into framework and NuGet assemblies.
@@ -38,6 +45,7 @@ internal sealed record CliArguments(string SolutionPath, string MethodName, Outp
 
         string? solution = null;
         string? method = null;
+        string? endpoint = null;
         var format = OutputFormat.Text;
         var options = CallTreeOptions.Default;
 
@@ -64,6 +72,9 @@ internal sealed record CliArguments(string SolutionPath, string MethodName, Outp
                 case "--method":
                     method = value;
                     break;
+                case "--endpoint":
+                    endpoint = value;
+                    break;
                 case "--format" when Enum.TryParse<OutputFormat>(value, ignoreCase: true, out var parsed):
                     format = parsed;
                     break;
@@ -79,11 +90,11 @@ internal sealed record CliArguments(string SolutionPath, string MethodName, Outp
             }
         }
 
-        if (solution is null || method is null)
+        if (solution is null || (method is null) == (endpoint is null))
         {
-            return (null, "Both --solution and --method are required.");
+            return (null, "--solution and one of --method and --endpoint are required.");
         }
 
-        return (new CliArguments(solution, method, format, options), null);
+        return (new CliArguments(solution, method, endpoint, format, options), null);
     }
 }

@@ -23,6 +23,7 @@ namespace CallTrail.Core.Analysis;
 /// may have one; the caller decides once the targets are known.
 /// Calls inside lambdas belong to the method that declares the lambda. Calls inside a local function
 /// belong to the local function, which becomes its own node when it is called.
+/// A lambda is analyzed itself when it is the root of the tree (a minimal API handler).
 /// </remarks>
 internal sealed class InvocationCollector
 {
@@ -86,6 +87,7 @@ internal sealed class InvocationCollector
         AccessorDeclarationSyntax accessor => accessor.Body is not null || accessor.ExpressionBody is not null,
         LocalFunctionStatementSyntax local => local.Body is not null || local.ExpressionBody is not null,
         ArrowExpressionClauseSyntax => true,
+        AnonymousFunctionExpressionSyntax => true,
         _ => false,
     };
 

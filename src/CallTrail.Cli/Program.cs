@@ -55,8 +55,17 @@ namespace CallTrail.Cli
             var (workspace, solution) = await WorkspaceLoader.LoadAsync(arguments.SolutionPath, Console.Error, cancellationToken);
             using (workspace)
             {
-                var method = await MethodLocator.FindAsync(solution, arguments.MethodName, cancellationToken);
-                var tree = await CallTreeBuilder.BuildAsync(solution, method, arguments.Options, cancellationToken);
+                var tree = arguments.Endpoint is { } endpoint
+                    ? await CallTreeBuilder.BuildAsync(
+                        solution,
+                        await EndpointLocator.FindAsync(solution, endpoint, cancellationToken),
+                        arguments.Options,
+                        cancellationToken)
+                    : await CallTreeBuilder.BuildAsync(
+                        solution,
+                        await MethodLocator.FindAsync(solution, arguments.MethodName!, cancellationToken),
+                        arguments.Options,
+                        cancellationToken);
                 ICallTreeRenderer renderer = arguments.Format == OutputFormat.Mermaid
                     ? new MermaidRenderer()
                     : new TextRenderer();

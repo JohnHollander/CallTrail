@@ -73,9 +73,9 @@ public static class CallTreeOutline
         }
 
         var root = MethodRow(tree.Root, callSite: null);
-        return tree.Endpoint is { } endpoint
-            ? root with { Label = root.Label + "  [" + RenderText.Endpoint(endpoint) + "]" }
-            : root;
+        return tree.Endpoints.IsEmpty
+            ? root
+            : root with { Label = root.Label + "  [" + RenderText.Endpoints(tree.Endpoints) + "]" };
     }
 
     private static ImmutableArray<OutlineRow> EdgeRows(ImmutableArray<CallEdge> edges) =>

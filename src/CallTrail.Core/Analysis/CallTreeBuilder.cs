@@ -17,7 +17,7 @@ public static class CallTreeBuilder
     /// Builds the call tree of <paramref name="method"/>, depth first.
     /// </summary>
     /// <param name="solution">The solution the method belongs to. Only its source is expanded.</param>
-    /// <param name="method">The method the tree starts from.</param>
+    /// <param name="method">The method the tree starts from. A controller action gets its endpoints on the root.</param>
     /// <param name="options">Depth limit and which calls to include.</param>
     /// <param name="cancellationToken">Cancels the analysis.</param>
     /// <returns>
@@ -28,9 +28,35 @@ public static class CallTreeBuilder
     /// </returns>
     /// <exception cref="ArgumentOutOfRangeException"><see cref="CallTreeOptions.MaxDepth"/> is negative.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
-    public static async Task<CallTree> BuildAsync(
+    public static Task<CallTree> BuildAsync(
         Solution solution,
         IMethodSymbol method,
+        CallTreeOptions options,
+        CancellationToken cancellationToken = default)
+    {
+        if (method is null)
+        {
+            throw new ArgumentNullException(nameof(method));
+        }
+
+        var start = new StartPoint(method, ControllerEndpointDetector.Detect(method));
+        return BuildAsync(solution, start, options, cancellationToken);
+    }
+
+    /// <summary>
+    /// Builds the call tree of <paramref name="start"/>, depth first, with its endpoints on the root.
+    /// See <see cref="BuildAsync(Solution, IMethodSymbol, CallTreeOptions, CancellationToken)"/>.
+    /// </summary>
+    /// <param name="solution">The solution the method belongs to. Only its source is expanded.</param>
+    /// <param name="start">The method the tree starts from and the HTTP endpoints it handles.</param>
+    /// <param name="options">Depth limit and which calls to include.</param>
+    /// <param name="cancellationToken">Cancels the analysis.</param>
+    /// <returns>The tree.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><see cref="CallTreeOptions.MaxDepth"/> is negative.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public static async Task<CallTree> BuildAsync(
+        Solution solution,
+        StartPoint start,
         CallTreeOptions options,
         CancellationToken cancellationToken = default)
     {
@@ -39,9 +65,9 @@ public static class CallTreeBuilder
             throw new ArgumentNullException(nameof(solution));
         }
 
-        if (method is null)
+        if (start is null)
         {
-            throw new ArgumentNullException(nameof(method));
+            throw new ArgumentNullException(nameof(start));
         }
 
         if (options is null)
@@ -55,8 +81,8 @@ public static class CallTreeBuilder
         }
 
         var session = new Session(new InvocationCollector(solution), new CallTargetResolver(solution), options, cancellationToken);
-        var root = await session.BuildNodeAsync(method, depth: 0, ImmutableHashSet<string>.Empty).ConfigureAwait(false);
-        return new CallTree(root);
+        var root = await session.BuildNodeAsync(start.Method, depth: 0, ImmutableHashSet<string>.Empty).ConfigureAwait(false);
+        return new CallTree(root, start.Endpoints);
     }
 
     private sealed class Session

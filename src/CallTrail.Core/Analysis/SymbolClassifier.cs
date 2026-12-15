@@ -33,8 +33,8 @@ internal static class SymbolClassifier
     /// </summary>
     public static string Key(IMethodSymbol definition)
     {
-        // Local functions have no unique documentation ID, so they are identified by their container and position.
-        if (definition.MethodKind != MethodKind.LocalFunction
+        // Local functions and lambdas have no unique documentation ID: use their container and position.
+        if (definition.MethodKind is not (MethodKind.LocalFunction or MethodKind.AnonymousFunction)
             && definition.GetDocumentationCommentId() is { } documentationId)
         {
             return documentationId;

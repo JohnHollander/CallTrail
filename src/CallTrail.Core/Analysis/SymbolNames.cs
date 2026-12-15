@@ -29,8 +29,12 @@ internal static class SymbolNames
     public static string TypeName(IMethodSymbol method) =>
         method.ContainingType?.ToDisplayString(_typeFormat) ?? string.Empty;
 
-    /// <summary>The method with parameter types, such as <c>Get(string)</c>.</summary>
-    public static string MethodName(IMethodSymbol method) => method.ToDisplayString(_methodFormat);
+    /// <summary>
+    /// The method with parameter types, such as <c>Get(string)</c>, or <c>lambda(string)</c> for a lambda.
+    /// </summary>
+    public static string MethodName(IMethodSymbol method) => method.MethodKind == MethodKind.AnonymousFunction
+        ? "lambda(" + ParameterList(method) + ")"
+        : method.ToDisplayString(_methodFormat);
 
     /// <summary>Type and method together, such as <c>Cache&lt;string, Node&gt;.Get(string)</c>.</summary>
     public static string FullName(IMethodSymbol method) => TypeName(method) + "." + MethodName(method);

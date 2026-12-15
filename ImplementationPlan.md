@@ -123,7 +123,7 @@ Tests: hand-built trees (`SampleTrees`) compared with snapshot files in `Renderi
 ## Step 5: HTTP endpoints (Milestone 4)
 - `EndpointDetector`:
   - Controllers: the class derives from `ControllerBase` or has `[ApiController]`. Combines the class `[Route]` with the method's `[HttpGet("…")]` etc. → `EndpointInfo(HttpMethod, RouteTemplate)`. Matched by attribute **metadata name**, so there is no ASP.NET reference in Core.
-  - Minimal APIs: when the caret is on `app.MapGet("/x", handler)`, take the route literal and resolve the handler (method group or lambda) as the root.
+  - Minimal APIs: when the caret is on `app.MapGet("/x", handler)`, take the route and the `MapGroup` prefixes and resolve the handler (method group or lambda) as the root.
 - The root node shows `GET /api/orders/{id}`. The CLI gets `--endpoint "GET /api/orders/{id}"` as an alternative to `--method`.
 - Fixture `WebApiSample` (part 2): a controller and minimal API endpoints. It needs the `Microsoft.NET.Sdk.Web` SDK in the fixture only.
 

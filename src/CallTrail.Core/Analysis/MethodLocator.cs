@@ -71,7 +71,8 @@ public static class MethodLocator
         };
     }
 
-    private static IEnumerable<IMethodSymbol> SourceMethods(INamespaceSymbol ns)
+    /// <summary>All ordinary methods declared in source in the namespace and the namespaces in it.</summary>
+    internal static IEnumerable<IMethodSymbol> SourceMethods(INamespaceSymbol ns)
     {
         foreach (var type in ns.GetTypeMembers().SelectMany(AllTypes))
         {

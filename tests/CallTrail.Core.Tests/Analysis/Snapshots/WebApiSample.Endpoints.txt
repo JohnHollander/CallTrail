@@ -1,0 +1,18 @@
+GET /<prefix + "/dynamic">  OrderEndpoints.lambda
+ANY /anything  OrderEndpoints.lambda
+GET /api/Orders  OrdersController.List
+ANY /api/Orders/any  OrdersController.Any
+GET /api/Orders/ping  OrdersController.Ping
+HEAD /api/Orders/ping  OrdersController.Ping
+GET /api/Orders/{id:int}  OrdersController.Get
+PATCH /api/Orders/{id}  OrdersController.UpdateAsync
+PUT /api/Orders/{id}  OrdersController.UpdateAsync
+PATCH /api/Orders/{id}/Update  OrdersController.UpdateAsync
+PUT /api/Orders/{id}/Update  OrdersController.UpdateAsync
+GET /base/Sales/latest  SalesController.Latest
+GET /health  Program.lambda
+PATCH /minimal/orders/bulk  OrderEndpoints.lambda
+PUT /minimal/orders/bulk  OrderEndpoints.lambda
+GET /minimal/orders/{id:int}  OrderEndpoints.GetOrder
+GET /minimal/orders/{id}/total  OrderEndpoints.lambda
+POST /orders/import  OrdersController.Import

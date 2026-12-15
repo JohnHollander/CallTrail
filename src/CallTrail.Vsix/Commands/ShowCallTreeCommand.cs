@@ -68,7 +68,7 @@ internal sealed class ShowCallTreeCommand : BaseCommand<ShowCallTreeCommand>
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
             if (tree is null)
             {
-                viewModel.ShowMessage("Place the caret inside a C# method (or constructor, accessor or local function), then choose Show Call Tree.");
+                viewModel.ShowMessage("Place the caret inside a C# method (or constructor, accessor or local function) or on a minimal API call such as app.MapGet, then choose Show Call Tree.");
             }
             else
             {
@@ -92,9 +92,9 @@ internal sealed class ShowCallTreeCommand : BaseCommand<ShowCallTreeCommand>
         int position,
         CancellationToken cancellationToken)
     {
-        var method = await SymbolAtCaretService.FindAsync(solution, filePath, position, cancellationToken);
-        return method is null
+        var start = await SymbolAtCaretService.FindAsync(solution, filePath, position, cancellationToken);
+        return start is null
             ? null
-            : await CallTreeBuilder.BuildAsync(solution, method, CallTreeOptions.Default, cancellationToken);
+            : await CallTreeBuilder.BuildAsync(solution, start, CallTreeOptions.Default, cancellationToken);
     }
 }

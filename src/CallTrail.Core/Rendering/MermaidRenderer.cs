@@ -49,9 +49,9 @@ public sealed class MermaidRenderer : ICallTreeRenderer
             _output.Append("flowchart TD\n");
 
             var rootLabel = NodeLabel(tree.Root);
-            if (tree.Endpoint is { } endpoint)
+            if (!tree.Endpoints.IsEmpty)
             {
-                rootLabel = Escape(RenderText.Endpoint(endpoint)) + "<br/>" + rootLabel;
+                rootLabel = Escape(RenderText.Endpoints(tree.Endpoints)) + "<br/>" + rootLabel;
             }
 
             var rootId = DeclareNode(rootLabel, "[\"", "\"]");
