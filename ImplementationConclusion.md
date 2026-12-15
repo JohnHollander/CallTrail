@@ -1,4 +1,4 @@
-# CallTrail – Implementation Conclusion (Steps 0–4)
+# CallTrail – Implementation Conclusion (Steps 0–5)
 
 This summarizes what has been built so far against [ImplementationPlan.md](ImplementationPlan.md).
 
@@ -9,6 +9,7 @@ This summarizes what has been built so far against [ImplementationPlan.md](Imple
 | 2 | Core analysis for direct calls + dev CLI (Milestone 1b) | Done: 43/43 tests pass. Merged to `main` (`411f32f`) |
 | 3 | Visual Studio extension MVP (Milestone 2) | Done: 60/60 tests pass, manual test in Visual Studio 2026 passed. Merged to `main` from `feature/vsix-mvp` |
 | 4 | Interfaces, virtual calls, icons and tooltips (Milestone 3) | Done: 80/80 tests pass, manual test in Visual Studio passed. Merged to `main` from `feature/interface-and-virtual-calls` |
+| 5 | HTTP endpoints (Milestone 4) | Done: 104/104 tests pass, manual test in Visual Studio passed. Merged to `main` from `feature/http-endpoints` |
 
 > **Sources for Steps 0 and 1:** the session that built them is not available any more. Their sections
 > are based on the git history (commit `c480af7` "Add Core model and text/Mermaid renderers (steps 0-1)",
@@ -360,3 +361,51 @@ How targets are chosen:
   This matters more now than in Step 2. Not measured on a large solution yet.
 - A generic base class whose inherited member implements the same interface with other type arguments in a derived
   class may be left out.
+
+---
+
+## Step 5: HTTP endpoints (Milestone 4)
+
+No packages were added. Core matches ASP.NET types by name and does not reference ASP.NET.
+
+### What was implemented
+
+| File | Purpose |
+|---|---|
+| `Analysis/ControllerEndpointDetector` | Reads the HTTP methods and routes of a controller action from its attributes. |
+| `Analysis/MinimalApiDetector` | Reads `MapGet`, `MapPost`, `MapPut`, `MapDelete`, `MapPatch`, `MapMethods` and `Map` calls: route, `MapGroup` prefixes and handler. |
+| `Analysis/StartPointFinder` | For a caret position: the minimal API handler if the caret is on a `Map…` call, otherwise the enclosing method. |
+| `Analysis/EndpointLocator` | Finds all endpoints in a solution, or one by text such as `GET /api/orders/{id}`. |
+| `Analysis/StartPoint`, `RouteText` | The method with its endpoints; joining and comparing routes. |
+
+- **Controllers:** classes that derive from `ControllerBase` or have `[ApiController]`. Supported: several routes and HTTP
+  methods, `[AcceptVerbs]`, `[controller]`/`[action]`/`[area]`, a leading `/`, and routes inherited from a base class.
+- **Minimal APIs:** the handler can be a method or a lambda. A lambda is shown as `OrderEndpoints.lambda(int)`.
+- **Several endpoints:** `CallTree.Endpoint` became `CallTree.Endpoints`, since one action can have several.
+- **Any HTTP method** is shown as `ANY`. A route part that is not known at compile time is shown as `<expression>`.
+- **Extension:** the caret can be on a `Map…` call, also in top-level statements. The menu and window are unchanged.
+- **CLI:** `--endpoint "GET /api/orders/{id}"` instead of `--method`. An unknown endpoint lists the ones that exist.
+
+### Verification
+
+- `dotnet test`: **104 passed, 0 failed** (80 from Steps 0–4, 24 new).
+- `CallTrail.Vsix` builds, and the `.vsix` contains no Roslyn or Visual Studio assemblies.
+- The CLI was run with controller, minimal API, unknown and invalid endpoints.
+
+### What is left
+
+- **Manual test in the experimental instance: passed**, as reported by you. The test steps, in `tests/Fixtures/Fixtures.sln`,
+  project `WebApiSample`, were:
+  1. `OrdersController.Get`: the root shows `GET /api/Orders/{id:int}`.
+  2. `Program.cs`, on `app.MapGet("/health", …)`: the tree starts at the lambda.
+  3. `OrderEndpoints.cs`, on `group.MapGet("/{id:int}", GetOrder)`: the root is `GetOrder`, with the group's route.
+  4. `Program.cs`, on `app.Run()`: a message is shown, not an error.
+- Nothing else is left for Step 5.
+
+### Known limits
+
+- Conventional routes (`MapControllerRoute`) are not shown, since they depend on the app's configuration.
+- Show Call Tree on a minimal API handler method itself does not show the route; start from the `Map…` call.
+- A minimal API whose handler is a variable is not found. The enclosing method is used instead.
+- A prefix is not known when the group is passed to another method as `IEndpointRouteBuilder`, so it is left out.
+- Actions that a controller inherits without overriding them are not listed for the derived controller.

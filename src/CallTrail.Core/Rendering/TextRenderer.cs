@@ -34,9 +34,9 @@ public sealed class TextRenderer : ICallTreeRenderer
 
         var output = new StringBuilder();
         output.Append(NodeLabel(tree.Root));
-        if (tree.Endpoint is { } endpoint)
+        if (!tree.Endpoints.IsEmpty)
         {
-            output.Append("  [").Append(RenderText.Endpoint(endpoint)).Append(']');
+            output.Append("  [").Append(RenderText.Endpoints(tree.Endpoints)).Append(']');
         }
 
         output.Append('\n');

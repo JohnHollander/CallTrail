@@ -26,7 +26,8 @@ internal static class TreeBuilder
     public static CallEdge Dispatched(CallKind kind, string calledMember, params CallNode[] targets) =>
         new(kind, calledMember, CallSite(), targets.ToImmutableArray());
 
-    public static CallTree Tree(CallNode root, EndpointInfo? endpoint = null) => new(root, endpoint);
+    public static CallTree Tree(CallNode root, params EndpointInfo[] endpoints) =>
+        new(root, endpoints.ToImmutableArray());
 
     private static SourceLocation CallSite() => new("C:/src/App/Caller.cs", 20, 13);
 }

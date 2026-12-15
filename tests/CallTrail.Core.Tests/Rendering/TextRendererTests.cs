@@ -34,4 +34,15 @@ public class TextRendererTests
     [Fact]
     public void Null_tree_throws() =>
         Assert.Throws<ArgumentNullException>(() => _renderer.Render(null!));
+
+    [Fact]
+    public void Several_endpoints_are_shown_on_the_root()
+    {
+        var tree = TreeBuilder.Tree(
+            TreeBuilder.Method("OrdersController", "Save()"),
+            new CallTrail.Core.Model.EndpointInfo("PUT", "/orders"),
+            new CallTrail.Core.Model.EndpointInfo("PATCH", "/orders"));
+
+        Assert.Equal("OrdersController.Save()  [PUT /orders, PATCH /orders]\n", _renderer.Render(tree));
+    }
 }

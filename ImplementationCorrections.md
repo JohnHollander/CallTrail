@@ -1,6 +1,6 @@
-# CallTrail – Corrections During Implementation (Steps 2–4)
+# CallTrail – Corrections During Implementation (Steps 2–5)
 
-Things I (Claude) got wrong at first while implementing Steps 2 to 4, and how each was corrected. I have no
+Things I (Claude) got wrong at first while implementing Steps 2 to 5, and how each was corrected. I have no
 record of mistakes made in the session that built Steps 0 and 1. The Step 3 entries were written afterwards
 from the transcript of the session that built it.
 
@@ -202,3 +202,27 @@ You haven't been asked about these, so they are listed here to review:
   calls are shown even when external calls are turned off.
 - **Interface and virtual properties** are shown only when at least one implementation has code.
 - **The icons** were picked from Visual Studio's own set. They were seen in Visual Studio in the manual test, which passed.
+
+---
+
+# Step 5
+
+## 16. One command that was too long to run
+
+- **What happened:** I put all new files and edits in a single shell command. It was too long for Windows, so nothing ran.
+- **Fix:** I wrote the files one at a time and ran the edits from a script file.
+- **Lesson:** write larger files with the file tools, not through the shell.
+
+## 17. A test that compared arrays by reference
+
+- **What happened:** a test failed although the expected and actual endpoints were the same. xUnit compared two
+  `ImmutableArray` values with their own equality, which checks whether they are the same array.
+- **Fix:** the test compares `tree.Endpoints.AsEnumerable()`, which compares the items.
+
+---
+
+## Choices I made myself in Step 5 (not mistakes)
+
+- **`CallTree.Endpoint` became `Endpoints`:** showing only one of several routes would be misleading.
+- **A caret inside a minimal API lambda now starts at the lambda,** not at the method that contains the `Map…` call.
+- **Routes keep the case in the code,** so `[controller]` gives `/api/Orders`. The search ignores case.

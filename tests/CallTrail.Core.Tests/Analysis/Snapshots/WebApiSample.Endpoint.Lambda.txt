@@ -1,0 +1,8 @@
+OrderEndpoints.lambda(int, OrderService)  [GET /minimal/orders/{id}/total]
+├── OrderService.Get(int)
+│   └── [interface] IOrderRepository.Find(int)
+│       ├── CachingOrderRepository.Find(int) (depth limit reached)
+│       ├── InMemoryOrderRepository.Find(int) (depth limit reached)
+│       └── SqlOrderRepository.Find(int) (depth limit reached)
+└── OrderEndpoints.Round(decimal)
+    └── decimal.Round(decimal) [external]

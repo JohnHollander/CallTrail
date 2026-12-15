@@ -8,20 +8,20 @@ using Microsoft.CodeAnalysis;
 namespace CallTrail.Vsix.Services;
 
 /// <summary>
-/// Finds the method at the caret in Visual Studio's workspace. The search itself is in
-/// <see cref="EnclosingMethodFinder"/> (Core); this only finds the document for the open file.
+/// Finds the method or HTTP endpoint at the caret in Visual Studio's workspace. The search itself is in
+/// <see cref="StartPointFinder"/> (Core); this only finds the document for the open file.
 /// </summary>
 internal static class SymbolAtCaretService
 {
     /// <summary>
-    /// The method containing <paramref name="position"/> in <paramref name="filePath"/>, or
+    /// The method or minimal API handler at <paramref name="position"/> in <paramref name="filePath"/>, or
     /// <see langword="null"/> when the file is not a C# document in the solution or the caret is not in a method.
     /// </summary>
     /// <remarks>
     /// Visual Studio's workspace includes unsaved changes in open files, so the result matches the editor.
     /// A file that belongs to several projects (for example multi-targeting) uses the first project by name.
     /// </remarks>
-    public static async Task<IMethodSymbol?> FindAsync(
+    public static async Task<StartPoint?> FindAsync(
         Solution solution,
         string filePath,
         int position,
@@ -35,6 +35,6 @@ internal static class SymbolAtCaretService
 
         return document is null
             ? null
-            : await EnclosingMethodFinder.FindAsync(document, position, cancellationToken);
+            : await StartPointFinder.FindAsync(document, position, cancellationToken);
     }
 }
