@@ -201,4 +201,4 @@ You haven't been asked about these, so they are listed here to review:
 - **Framework interfaces list only implementations in the solution**, not the ones in .NET or NuGet packages. These
   calls are shown even when external calls are turned off.
 - **Interface and virtual properties** are shown only when at least one implementation has code.
-- **The icons** were picked from Visual Studio's own set and have not been seen in Visual Studio yet.
+- **The icons** were picked from Visual Studio's own set. They were seen in Visual Studio in the manual test, which passed.

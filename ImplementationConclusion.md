@@ -8,7 +8,7 @@ This summarizes what has been built so far against [ImplementationPlan.md](Imple
 | 1 | Core model + Text/Mermaid renderers (Milestone 1a) | Done, merged to `main` |
 | 2 | Core analysis for direct calls + dev CLI (Milestone 1b) | Done: 43/43 tests pass. Merged to `main` (`411f32f`) |
 | 3 | Visual Studio extension MVP (Milestone 2) | Done: 60/60 tests pass, manual test in Visual Studio 2026 passed. Merged to `main` from `feature/vsix-mvp` |
-| 4 | Interfaces, virtual calls, icons and tooltips (Milestone 3) | Implemented on `feature/interface-and-virtual-calls`: 80/80 tests pass. **Manual test in Visual Studio remains** |
+| 4 | Interfaces, virtual calls, icons and tooltips (Milestone 3) | Done: 80/80 tests pass, manual test in Visual Studio passed. Merged to `main` from `feature/interface-and-virtual-calls` |
 
 > **Sources for Steps 0 and 1:** the session that built them is not available any more. Their sections
 > are based on the git history (commit `c480af7` "Add Core model and text/Mermaid renderers (steps 0-1)",
@@ -347,11 +347,12 @@ How targets are chosen:
 
 ### What is left
 
-- **Manual test in the experimental instance, not done yet.** Open `tests/Fixtures/Fixtures.sln` and check:
+- **Manual test in the experimental instance: passed**, as reported by you. The test steps, in `tests/Fixtures/Fixtures.sln`, were:
   1. `OrderService.Get` in `WebApiSample` lists three repositories, and the caching one is marked recursive inside itself.
   2. `OrderService.Sum` and `PriceRule.Apply` show the delegate and virtual icons.
   3. The tooltips explain the markers.
   4. The icons are readable in both the light and the dark theme.
+- Nothing else is left for Step 4.
 
 ### Known limits
 

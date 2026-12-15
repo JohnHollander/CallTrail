@@ -112,7 +112,7 @@ Tests: hand-built trees (`SampleTrees`) compared with snapshot files in `Renderi
 - `OutputPaneLogger`: errors go to the "CallTrail" output pane and appear in the tool window too. No swallowed exceptions.
 - Check that `Microsoft.CodeAnalysis*.dll` is **not** in the built `.vsix`: open it as a zip and look.
 
-## Step 4: Interfaces, virtual, delegates, cycles, depth (Milestone 3)
+## Step 4: Interfaces, virtual, delegates, cycles, depth (Milestone 3, done)
 - `CallTargetResolver`: decides the `CallKind`:
   - interface member → `ImplementationFinder` uses `SymbolFinder.FindImplementationsAsync` and lists **all** implementations in the solution. None found → an edge with no targets.
   - `virtual`/`abstract`/`override` → `SymbolFinder.FindOverridesAsync` + the base method itself.
