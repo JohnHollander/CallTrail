@@ -1,0 +1,15 @@
+OrderService.Get(int)
+└── [interface] IOrderRepository.Find(int)
+    ├── CachingOrderRepository.Find(int)
+    │   └── [interface] IOrderRepository.Find(int)
+    │       ├── CachingOrderRepository.Find(int) (recursive)
+    │       ├── InMemoryOrderRepository.Find(int)
+    │       │   └── CollectionExtensions.GetValueOrDefault<int, Order>(IReadOnlyDictionary<int, Order>, int) [external]
+    │       └── SqlOrderRepository.Find(int)
+    │           └── SqlOrderRepository.Query(int)
+    │               └── Order.Order(int, decimal)
+    ├── InMemoryOrderRepository.Find(int)
+    │   └── CollectionExtensions.GetValueOrDefault<int, Order>(IReadOnlyDictionary<int, Order>, int) [external]
+    └── SqlOrderRepository.Find(int)
+        └── SqlOrderRepository.Query(int)
+            └── Order.Order(int, decimal)

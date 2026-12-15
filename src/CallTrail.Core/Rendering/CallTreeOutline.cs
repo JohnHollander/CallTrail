@@ -30,13 +30,22 @@ public enum OutlineRowKind
 /// <param name="Declaration">Where the method is declared, if the row is a method in source.</param>
 /// <param name="CallSite">Where the call is made. <see langword="null"/> for the root.</param>
 /// <param name="Children">The rows below this one.</param>
+/// <param name="CallKind">
+/// How the call is dispatched, for icons. <see langword="null"/> for the root and for rows that are not a call
+/// themselves: the candidates and explanations below a <see cref="OutlineRowKind.Dispatch"/> row.
+/// </param>
+/// <param name="Explanation">
+/// What the row's markers mean, in full sentences for a tooltip. <see langword="null"/> when there is nothing to explain.
+/// </param>
 public sealed record OutlineRow(
     OutlineRowKind Kind,
     string Label,
     NodeFlags Flags,
     SourceLocation? Declaration,
     SourceLocation? CallSite,
-    ImmutableArray<OutlineRow> Children)
+    ImmutableArray<OutlineRow> Children,
+    CallKind? CallKind = null,
+    string? Explanation = null)
 {
     /// <summary>The rows below this one. Never a default array.</summary>
     public ImmutableArray<OutlineRow> Children { get; init; } =
@@ -76,7 +85,7 @@ public static class CallTreeOutline
     {
         if (RenderText.IsPlainCall(edge))
         {
-            return MethodRow(edge.Targets[0], edge.CallSite);
+            return MethodRow(edge.Targets[0], edge.CallSite) with { CallKind = edge.Kind };
         }
 
         var children = edge.Targets.IsEmpty
@@ -95,7 +104,9 @@ public static class CallTreeOutline
             NodeFlags.None,
             Declaration: null,
             edge.CallSite,
-            children);
+            children,
+            edge.Kind,
+            RenderText.ExplainCall(edge));
     }
 
     private static OutlineRow MethodRow(CallNode node, SourceLocation? callSite) => new(
@@ -104,5 +115,6 @@ public static class CallTreeOutline
         node.Flags,
         node.Location,
         callSite,
-        EdgeRows(node.Children));
+        EdgeRows(node.Children),
+        Explanation: RenderText.ExplainFlags(node.Flags));
 }

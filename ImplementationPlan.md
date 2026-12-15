@@ -112,11 +112,11 @@ Tests: hand-built trees (`SampleTrees`) compared with snapshot files in `Renderi
 - `OutputPaneLogger`: errors go to the "CallTrail" output pane and appear in the tool window too. No swallowed exceptions.
 - Check that `Microsoft.CodeAnalysis*.dll` is **not** in the built `.vsix`: open it as a zip and look.
 
-## Step 4: Interfaces, virtual, delegates, cycles, depth (Milestone 3)
+## Step 4: Interfaces, virtual, delegates, cycles, depth (Milestone 3, done)
 - `CallTargetResolver`: decides the `CallKind`:
-  - interface member → `ImplementationFinder` uses `SymbolFinder.FindImplementationsAsync` and lists **all** implementations in the solution. None found → `NoImplementations`.
+  - interface member → `ImplementationFinder` uses `SymbolFinder.FindImplementationsAsync` and lists **all** implementations in the solution. None found → an edge with no targets.
   - `virtual`/`abstract`/`override` → `SymbolFinder.FindOverridesAsync` + the base method itself.
-  - delegate `Invoke` / `Func`/`Action` → `Delegate` edge; marked `Unresolved` and not expanded. Lambdas declared inside the method body are walked as part of the parent.
+  - delegate `Invoke` / `Func`/`Action` → `Delegate` edge with no targets. Lambdas declared inside the method body are walked as part of the parent.
 - Finish the `Recursive` and `DepthLimitReached` flags. The UI gets icons and tooltips for each `CallKind`/flag.
 - Fixture `WebApiSample` (part 1): a service behind an interface with 2 implementations, an abstract base with an override, direct and indirect recursion, a lambda, and `Func<>` passed as an argument.
 

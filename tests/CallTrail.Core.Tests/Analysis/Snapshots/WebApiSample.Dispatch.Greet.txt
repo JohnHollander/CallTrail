@@ -1,0 +1,4 @@
+Dispatch.Greet(IGreeter)
+└── [interface] IGreeter.Greet()
+    ├── IGreeter.Greet()
+    └── LoudGreeter.Greet()

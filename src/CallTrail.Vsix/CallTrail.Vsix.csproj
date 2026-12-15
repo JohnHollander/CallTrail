@@ -63,6 +63,7 @@
     <Compile Include="ViewModels\CallNodeViewModel.cs" />
     <Compile Include="ViewModels\CallTreeViewModel.cs" />
     <Compile Include="ViewModels\ObservableObject.cs" />
+    <Compile Include="ViewModels\RowIcons.cs" />
     <Compile Include="VSCommandTable.cs" />
     <Compile Include="Vsix.cs" />
   </ItemGroup>

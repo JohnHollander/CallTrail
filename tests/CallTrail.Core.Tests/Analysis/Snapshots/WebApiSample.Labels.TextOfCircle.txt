@@ -1,0 +1,4 @@
+Labels.TextOfCircle(Circle)
+└── [virtual] object.ToString()
+    ├── Ring.ToString()
+    └── object.ToString() [external]

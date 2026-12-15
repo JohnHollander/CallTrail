@@ -1,0 +1,5 @@
+Publisher.Created(IHandler<OrderCreated>)
+├── [interface] IHandler<OrderCreated>.Handle(OrderCreated)
+│   ├── LoggingHandler<TMessage>.Handle(TMessage)
+│   └── OrderCreatedHandler.Handle(OrderCreated)
+└── OrderCreated.OrderCreated(int)

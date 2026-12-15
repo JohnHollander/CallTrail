@@ -1,0 +1,5 @@
+Labels.OfShape(Shape)
+└── [virtual] Shape.Label()
+    ├── Ring.Label()
+    ├── Shape.Label()
+    └── Square.Label()

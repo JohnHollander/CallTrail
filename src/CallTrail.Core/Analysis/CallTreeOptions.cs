@@ -8,7 +8,8 @@ namespace CallTrail.Core.Analysis;
 /// it is marked <see cref="Model.NodeFlags.DepthLimitReached"/> when it makes calls. Must not be negative.
 /// </param>
 /// <param name="IncludeExternalCalls">
-/// Whether calls into framework or NuGet assemblies are shown (as leaves). Delegate invocations and
+/// Whether calls into framework or NuGet assemblies are shown (as leaves). A call to a framework interface or
+/// virtual member that has an implementation in the solution is always shown. Delegate invocations and
 /// calls that could not be resolved are always shown, since they say something about the code itself.
 /// </param>
 public sealed record CallTreeOptions(int MaxDepth = 10, bool IncludeExternalCalls = true)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CallTrail.Core.Model;
 
 namespace CallTrail.Core.Rendering;
@@ -44,6 +45,41 @@ internal static class RenderText
         }
 
         return suffix;
+    }
+
+    /// <summary>What an interface, virtual, delegate or unresolved call means, in full sentences.</summary>
+    public static string ExplainCall(CallEdge edge) => (edge.Kind, edge.Targets.IsEmpty) switch
+    {
+        (CallKind.Interface, false) => "Interface call. Any of the implementations below may run.",
+        (CallKind.Interface, true) => "Interface call. No implementation was found in the solution.",
+        (CallKind.Virtual, false) => "Virtual call. Any of the methods below may run, depending on the object's type.",
+        (CallKind.Virtual, true) => "Virtual call. No implementation was found in the solution.",
+        (CallKind.Delegate, _) => "Delegate call. Which method runs is decided at run time.",
+        (CallKind.Direct, _) => "The compiler could not tell which method is called "
+            + "(a dynamic call, or code that does not compile).",
+        _ => throw new ArgumentOutOfRangeException(nameof(edge), edge.Kind, "Unknown call kind."),
+    };
+
+    /// <summary>Why a method is not expanded, in full sentences, or <see langword="null"/> without flags.</summary>
+    public static string? ExplainFlags(NodeFlags flags)
+    {
+        var sentences = new List<string>();
+        if (flags.HasFlag(NodeFlags.External))
+        {
+            sentences.Add("Framework or NuGet method. Its code is not part of the solution.");
+        }
+
+        if (flags.HasFlag(NodeFlags.Recursive))
+        {
+            sentences.Add("Recursive: this method is already shown higher up on the same path.");
+        }
+
+        if (flags.HasFlag(NodeFlags.DepthLimitReached))
+        {
+            sentences.Add("Depth limit reached: this method makes calls that are not shown.");
+        }
+
+        return sentences.Count == 0 ? null : string.Join(" ", sentences);
     }
 
     public static string Endpoint(EndpointInfo endpoint) => endpoint.HttpMethod + " " + endpoint.RouteTemplate;

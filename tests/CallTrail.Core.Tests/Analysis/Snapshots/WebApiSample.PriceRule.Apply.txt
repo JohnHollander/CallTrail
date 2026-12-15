@@ -1,0 +1,10 @@
+PriceRule.Apply(Order)
+├── [virtual] PriceRule.Round(decimal)
+│   ├── DiscountPriceRule.Round(decimal)
+│   └── PriceRule.Round(decimal)
+│       └── decimal.Round(decimal) [external]
+└── [virtual] PriceRule.Calculate(Order)
+    ├── DiscountPriceRule.Calculate(Order)
+    │   ├── StandardPriceRule.Calculate(Order)
+    │   └── DiscountPriceRule.Factor()
+    └── StandardPriceRule.Calculate(Order)

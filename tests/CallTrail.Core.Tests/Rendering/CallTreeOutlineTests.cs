@@ -44,6 +44,37 @@ public class CallTreeOutlineTests
     }
 
     [Fact]
+    public void Calls_have_a_kind_and_only_dispatched_calls_are_explained()
+    {
+        var root = CallTreeOutline.Build(SampleTrees.Dispatch());
+
+        Assert.Null(root.CallKind);
+        Assert.Null(root.Explanation);
+        Assert.Equal(
+            [CallKind.Interface, CallKind.Interface, CallKind.Virtual, CallKind.Delegate],
+            root.Children.Select(r => r.CallKind));
+        Assert.Equal("Interface call. Any of the implementations below may run.", root.Children[0].Explanation);
+        Assert.Equal("Interface call. No implementation was found in the solution.", root.Children[1].Explanation);
+        Assert.StartsWith("Virtual call.", root.Children[2].Explanation);
+        Assert.StartsWith("Delegate call.", root.Children[3].Explanation);
+
+        var candidate = root.Children[0].Children[0];
+        Assert.Null(candidate.CallKind);
+        Assert.Equal(CallKind.Direct, Assert.Single(candidate.Children).CallKind);
+    }
+
+    [Fact]
+    public void Flags_are_explained()
+    {
+        var root = CallTreeOutline.Build(SampleTrees.Flags());
+
+        Assert.StartsWith("Recursive:", root.Children[0].Children[0].Explanation);
+        Assert.StartsWith("Depth limit reached:", root.Children[1].Children[0].Explanation);
+        Assert.StartsWith("Framework or NuGet method.", root.Children[2].Explanation);
+        Assert.Null(root.Children[3].Explanation);
+    }
+
+    [Fact]
     public void Null_tree_throws() =>
         Assert.Throws<ArgumentNullException>(() => CallTreeOutline.Build(null!));
 

@@ -1,0 +1,3 @@
+Labels.OfSquare(Square)
+└── [virtual] Square.Label()
+    └── Square.Label()

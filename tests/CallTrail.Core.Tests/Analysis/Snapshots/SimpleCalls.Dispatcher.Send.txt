@@ -1,5 +1,5 @@
 Dispatcher.Send(int)
 ├── [interface] INotifier.Notify(string)
-│   └── INotifier.Notify(string)
+│   └── (no implementations found in solution)
 └── [delegate] Func<int, int>.Invoke(int)
     └── (target not known statically)
